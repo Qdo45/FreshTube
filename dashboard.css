@@ -1,0 +1,73 @@
+.full.showDash body{width:min(100%,1360px)}
+.full.showDash main{max-width:1120px}
+#dashboard{--hot:#ff526c;--mint:#45cba6;--sky:#7d9efa;font-variant-numeric:tabular-nums}
+.light #dashboard{--hot:#c82b4a;--mint:#087858;--sky:#345fca}
+#dashboard h2{margin:0 auto 0 0;font-size:22px;letter-spacing:-.7px}
+#dashboard h3{margin:0;font-size:14px;font-weight:600}
+.dashhead,.periods,.axis,.tiletitle{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.periods{margin:13px 0}.periods span,.axis,.tiletitle span,#inspect{font-size:12px;color:var(--dim)}
+#dashboard .tile,#dashCards article{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+#dashCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+#dashCards article{margin:0;padding:12px;background:linear-gradient(125deg,color-mix(in srgb,var(--tone) 10%,var(--panel)),var(--panel) 90%)}
+#dashCards .kheading{display:flex;gap:6px;align-items:center;font-size:12px}
+#dashCards svg{width:18px;height:18px;color:var(--tone);stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#dashCards strong{display:block;font-size:clamp(20px,4vw,27px);line-height:1.5;overflow-wrap:anywhere;letter-spacing:-.6px}
+#dashCards small{display:block;margin:0;font-size:11px}
+#bars{height:128px;margin-top:12px;display:flex;align-items:end;gap:2px;background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 25%);overflow-x:auto}
+#bars button{flex:1;min-width:2px;height:100%;padding:0;border:0;border-radius:0;background:none;display:flex;align-items:end;justify-content:center}
+#bars i{width:100%;max-width:38px;display:block;background:linear-gradient(var(--hot),color-mix(in srgb,var(--hot) 60%,var(--panel)));border-radius:4px 4px 0 0;transform-origin:bottom}
+#bars button:is(:hover,:focus-visible) i{background:var(--mint)}
+.axis{margin-top:7px;flex-wrap:wrap;font-size:11px}
+#inspect{padding-top:8px;min-height:26px}
+#chart{width:144px;height:144px;flex:none;margin:15px auto}
+#chart>div{width:110px;height:110px;border-radius:50%;background:var(--panel);display:grid;place-content:center;text-align:center;padding:6px}
+#chart strong{display:block;width:auto;height:auto;background:none;font-size:24px;line-height:1.2}
+#ringCaption{margin:3px 0 0;line-height:1.1;max-width:96px;font-size:11px}
+#reasons button{display:flex;align-items:center;justify-content:start;padding:5px 0;width:100%;border:0;font-size:12px;text-align:left;gap:6px}
+#reasons button:hover{background:var(--line)}
+#reasons span{min-width:46px;color:var(--dim);text-align:right}
+#topReason,#sectionNote,#coverage{margin:10px 0}
+#sectionsList .meter{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px}
+#sectionsList .rail{height:6px;background:var(--line);border-radius:9px;margin-top:5px;overflow:hidden}
+.rail i{display:block;background:var(--sky);height:100%;border-radius:9px}
+#heat{margin-top:14px;display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:minmax(5px,1fr);gap:3px;overflow-x:auto}
+#heat button,#heat i{border:0;min-width:0;padding:0;height:14px;border-radius:3px}
+#heat button:is(:hover,:focus-visible){outline:2px solid var(--ink);outline-offset:-2px}
+#heat button{background:color-mix(in srgb,var(--mint) var(--pct),var(--line))}
+#dashboard #usage{padding:10px 0 0;font-size:13px}
+#dashboard #clearTotals{color:var(--hot)}
+.full #enlarge{display:none}
+@media(min-width:920px){
+.full #dashCards{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.full #dashCards article,.full #dashboard .tile{padding:19px}
+.full #dashboard h2{font-size:28px}.full #dashboard h3{font-size:16px}
+.full #bars{height:174px;gap:4px}
+.full .dashsplit{display:grid;grid-template-columns:1.35fr 1fr;gap:12px}
+.full #dashboard .dashhead{margin-top:6px}.full #dashboard #heat{gap:4px}
+.full #dashCards .kheading{font-size:14px}.full #dashCards strong{font-size:30px}
+}
+@media(min-width:1130px){.full #ringArea{display:grid;grid-template-columns:155px 1fr;align-items:center;gap:15px;margin-top:10px}}
+@media(prefers-reduced-motion:no-preference){#bars i,.rail i{animation:rise .36s ease-out}#chart{animation:appear .24s ease-out}}
+@keyframes rise{from{transform:scaleY(.04)}}
+
+#months{position:relative;height:16px;margin-top:12px;font-size:10px;color:var(--dim)}
+#months span{position:absolute;top:0}
+#heat{margin-top:4px}
+.legend{display:flex;align-items:center;gap:3px}
+.legend i{width:10px;height:10px;border-radius:2px;background:var(--mint)}
+.legend i:nth-child(1){background:var(--line)}
+.legend i:nth-child(2){opacity:.35}
+.legend i:nth-child(3){opacity:.65}
+html:not(.full) #dashCards{grid-template-columns:repeat(4,minmax(0,1fr))}
+html:not(.full) #dashCards article{padding:10px}
+html:not(.full) #bars{height:108px}
+html:not(.full) .dashsplit{display:grid;grid-template-columns:1.75fr 1fr;gap:10px}
+html:not(.full) #ringArea{display:grid;grid-template-columns:116px minmax(0,1fr);align-items:center;gap:8px;margin-top:8px}
+html:not(.full) #chart{width:114px;height:114px}
+html:not(.full) #chart>div{width:88px;height:88px}
+html:not(.full) #chart strong{font-size:19px!important}
+html:not(.full) #reasons button{font-size:11px;gap:4px}
+html:not(.full) #reasons span{min-width:40px}
+html:not(.full) #dashboard h2{font-size:19px}
+html:not(.full) #dashboard .tile{padding:12px}
+html:not(.full) #dashboard .periods{margin:8px 0}

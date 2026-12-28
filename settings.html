@@ -1,0 +1,96 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FreshTube</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="dashboard.css">
+<body><header><img src="icon48.png" width="30" height="30" alt=""><strong>Fresh<b>Tube</b></strong><div id="finder"><input type="search" id="findSetting" placeholder="Поиск настроек" aria-label="Поиск настроек" autocomplete="off" aria-controls="hits"><div id="hits" hidden></div></div><select id="language" aria-label="Язык" title="Язык"><option value="auto">Auto</option><option value="ru">Русский</option><option value="en">English</option><option value="uk">Українська</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português (BR)</option></select><span id="status"></span><button id="expand" title="Открыть в отдельной вкладке" aria-label="Открыть в отдельной вкладке">↗</button></header>
+<div id="layout"><nav><button data-tab="0">Главная</button><button data-tab="1">Фильтры</button><button data-tab="2">Избранное</button><button data-tab="3">Блокировки</button><button data-tab="4">Статистика</button><button data-tab="5">Настройки</button></nav>
+<main>
+<section>
+<div class="hero"><label>Фильтрация YouTube<input id="power" type="checkbox"></label>
+<div class="numbers"><button data-open="4"><strong id="stats">—</strong>Скрыто на странице</button><button data-open="4"><strong id="historyCount">0</strong>Видео в истории</button></div></div>
+<div class="homegrid"><div><h2>Быстрые фильтры</h2><p id="quickHint"></p>
+<div class="box"><label>Скрывать просмотренные<input type="checkbox" id="quickSeen"></label><label>Скрывать Shorts<input type="checkbox" id="quickShorts"></label><label>Скрывать прямые эфиры<input type="checkbox" id="quickLive"></label></div>
+</div><div><h2>Быстрый доступ</h2><p>Перейти к настройкам</p><div id="shortcuts" class="box"><button data-jump="sort_subs">Сортировка подписок</button><button data-jump="tools">Кнопки на превью</button><button data-jump="foldYou">Боковое меню</button></div></div></div><label>Пауза<select id="pause"><option value="0">Фильтры активны</option><option value="5">5 минут</option><option value="15">15 минут</option><option value="60">60 минут</option></select></label>
+<p id="pauseText"></p>
+<p id="connection"></p></section>
+<section hidden><h2>Фильтры</h2><label>Настройки для<select id="scope"></select></label>
+<label id="customRow" hidden>Свои фильтры для раздела<input type="checkbox" id="custom"></label>
+<p id="hint"></p>
+<fieldset id="rules">
+<label>Скрывать просмотренные<input type="checkbox" id="enabled"></label>
+<label>Порог просмотра<select id="threshold"><option value="0">Любая часть</option><option value="50">50%</option><option value="75">75%</option><option value="90">90%</option><option value="95">95%</option><option value="100">100%</option></select></label>
+<label>Показывать Shorts<input type="checkbox" id="showShorts"></label>
+<details open><summary>Скрывать в ленте</summary>
+<label>Повторяющиеся видео<input type="checkbox" id="duplicates"></label>
+<label>Записи трансляций<input type="checkbox" id="replays"></label>
+<label>Прямые эфиры<input type="checkbox" id="live"></label>
+<label>Будущие премьеры и эфиры<input type="checkbox" id="upcoming"></label>
+<label>Миксы YouTube<input type="checkbox" id="mix"></label>
+<label>Плейлисты<input type="checkbox" id="lists"></label>
+<label>Публикации и опросы<input type="checkbox" id="posts"></label></details>
+
+<details><summary>Каналы и стоп-слова</summary>
+<label for="channels">Название канала или @имя</label><textarea rows="3" id="channels"></textarea>
+<label for="words">Слова или фразы из заголовка</label><textarea rows="3" id="words"></textarea>
+<label for="spoilers">Размывать превью по словам в заголовке</label><textarea rows="2" id="spoilers"></textarea><p>По одной записи на строку. Канал проверяется по полному совпадению, заголовок — по части текста. Регистр не важен.</p></details>
+</fieldset>
+</section>
+<section hidden><h2>Избранное</h2><p>Каналы проходят обычные фильтры. Исключения для роликов отменяют только скрытие по просмотру.</p><div id="listFav"></div></section>
+<section hidden><h2>Блокировки</h2><p>Здесь собраны общие блокировки и ручные отметки. Каналы для отдельных разделов задаются в фильтрах.</p><div id="listBan"></div></section>
+<section id="dashboard" hidden>
+<div class="dashhead"><h2>Статистика</h2><button id="enlarge" title="Открыть статистику в новой вкладке">На весь экран ↗</button><button id="csv">↓ CSV</button></div>
+<div class="periods"><select id="period" aria-label="Период"><option value="page">Текущая страница</option><option value="1">Сегодня</option><option value="7">За 7 дней</option><option value="30" selected>За 30 дней</option><option value="90">За 90 дней</option><option value="all">За всё время</option></select><span id="range"></span></div>
+<div id="dashCards"></div>
+<div id="trend" class="tile"><div class="tiletitle"><h3>Скрытия по дням</h3><span id="dailyMean"></span></div><div id="bars"></div><div class="axis"><span id="from"></span><span id="until"></span></div><div id="inspect" aria-live="polite"></div></div>
+<div class="dashsplit">
+<div class="tile"><h3>Причины скрытия</h3><div id="ringArea"><div id="chart"><div><strong id="sum">0</strong><small id="ringCaption">скрыто</small></div></div><div id="reasons"></div></div><p id="topReason"></p></div>
+<div class="tile" id="sectionsBox"><h3>Разделы YouTube</h3><div id="sectionsList"></div><p id="sectionNote"></p></div>
+</div>
+<div id="calendar" class="tile"><div class="tiletitle"><h3>Активность</h3><span id="heatRange"></span></div><div id="months"></div><div id="heat"></div><div class="axis"><span id="heatDetail"></span><span class="legend">Меньше <i></i><i></i><i></i><i></i> Больше</span></div></div>
+<p id="coverage"></p>
+<div class="tile"><h3>Данные на устройстве</h3><div id="usage"></div><p id="statSize"></p>
+<label>Собирать статистику<input type="checkbox" id="collectStats"></label>
+<details><summary>Как считаются показатели</summary><p>Одна карточка учитывается один раз за открытие страницы. Подборка Shorts считается одной карточкой. Доля скрытых рассчитывается по обработанным карточкам с момента обновления. В разделе рекомендаций учитываются страницы просмотра.</p>
+<p>Просмотр засчитывается при достижении 90% обычного видео, включая перемотку, один раз за открытие. Блокировки — добавления каналов в общий чёрный список. Повторные визиты и добавления учитываются заново.</p>
+<p>Дни считаются по местному времени. Сравнение идёт с предыдущим периодом такой же длины. Для старых версий доступна только сохранённая разбивка. CSV содержит числовые показатели без названий роликов.</p></details>
+<button id="clearTotals">Обнулить статистику</button></div>
+</section>
+
+<section hidden id="prefs"><h2>Настройки</h2><div id="prefsGrid"><div id="categories"></div><div id="panes">
+<details open><summary>Сортировка видео</summary>
+<label>Все разделы<select id="sortMode"></select></label>
+<label>Главная<select id="sort_home"></select></label>
+<label>Поиск<select id="sort_search"></select></label>
+<label>Единая лента подписок<input type="checkbox" id="unifiedSubs"></label><label>Подписки<select id="sort_subs"></select></label>
+<label>Рекомендации<select id="sort_watch"></select></label>
+<p>В единой ленте «Автоматически» означает сначала новые, без повторов и разделителей. Эфиры наверху, видео без даты в конце. При отключении действует общая сортировка.</p><p>Сортируются загруженные видео внутри каждой ленты. Даты и просмотры берутся из подписей YouTube. Карточки без данных остаются на своих местах. Очередь плеера не меняется.</p></details>
+<details><summary>Внешний вид</summary>
+<label>Тема<select id="theme"><option value="auto">Как на YouTube</option><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
+
+<label>Акцент<select id="accent"><option value="red">Красный</option><option value="blue">Синий</option><option value="green">Мятный</option><option value="purple">Фиолетовый</option></select></label>
+<label>Счётчик на иконке<input type="checkbox" id="badge"></label><label>Показать скрытые рядом с поиском<input type="checkbox" id="reveal"></label></details>
+<details><summary>Кнопки на превью</summary>
+<label>Показывать при наведении<input type="checkbox" id="tools"></label>
+<label>Положение<select id="position"><option value="tl">Слева сверху</option><option value="tr">Справа сверху</option><option value="bl">Слева снизу</option><option value="br">Справа снизу</option></select></label>
+<label>Уже смотрел<input type="checkbox" id="btnMark"></label><label>Больше не показывать<input type="checkbox" id="btnHide"></label><label>Заблокировать канал<input type="checkbox" id="btnBan"></label><label>Не скрывать после просмотра<input type="checkbox" id="btnKeep"></label></details>
+<details><summary>Лента и подгрузка</summary><label>Уплотнять сетку<input type="checkbox" id="compact"></label>
+<label>Подгружать ещё видео<input type="checkbox" id="fill"></label>
+<p>При приближении к концу ленты расширение помогает YouTube загрузить следующую порцию видео до четырёх раз.</p>
+</details>
+<details><summary>Боковое меню</summary>
+<label>Свернуть «Вы» при загрузке<input type="checkbox" id="foldYou"></label>
+<label>Свернуть «Подписки» при загрузке<input type="checkbox" id="foldSubs"></label>
+<p>Стрелка раскрывает список до перезагрузки страницы.</p>
+<label>Убрать Shorts из бокового меню<input type="checkbox" id="menu"></label>
+</details><details><summary>История просмотров</summary><label>Запоминать просмотр на устройстве<input type="checkbox" id="remember"></label>
+<p>Для обычных видео сохраняются ID и самый дальний момент просмотра в процентах. Перемотка учитывается. При отключении записи история перестаёт применяться.</p>
+<footer><small id="size"></small><button id="clear">Очистить историю</button></footer></details>
+<details id="transfer"><summary>Резервная копия</summary>
+<p>JSON включает настройки, списки, ручные отметки и локальную историю. Храните его в надёжном месте.</p>
+<div id="backup"><button id="export">Скачать JSON</button><button id="import">Импортировать</button><input id="file" type="file" accept=".json,application/json" hidden></div>
+<p id="report"></p></details>
+
+<details><summary>Сброс и очистка</summary><label>Убрать все исключения видео<button id="unkeep">Сбросить</button></label><label>Вернуть скрытые вручную<button id="unhide">Сбросить</button></label>
+<label>Убрать отметки «Смотрел»<button id="unmark">Сбросить</button></label>
+
+<button id="reset">Сбросить настройки без удаления истории</button></details></div></div>
+</section>
+<footer><small id="state" role="status">Изменения сохраняются сразу</small><small>3.3.0</small></footer>
+</main></div><script src="languages.js"></script><script src="shared.js"></script><script src="extras.js"></script><script src="ui.js"></script><script src="dashboard.js"></script><script src="finder.js"></script><script src="popup.js"></script></body></html>
