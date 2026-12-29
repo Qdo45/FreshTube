@@ -2,7 +2,6 @@
   "manifest_version": 3,
   "name": "FreshTube",
   "version": "4.1.0",
-  "version_name": "4.1.0-preview.1",
   "optional_host_permissions": [
     "https://api.github.com/*"
   ],

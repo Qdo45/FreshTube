@@ -6,13 +6,13 @@
 
 **Find videos you haven’t watched yet.** FreshTube filters the desktop YouTube feed in your browser. Hide watched videos, skip Shorts, or keep live streams out of Search while allowing them in Subscriptions.
 
-[Download stable 3.3.0](https://github.com/Qdo45/FreshTube/releases/download/v3.3.0/FreshTube-3.3.0.zip) · [Installation](#installation) · [Privacy](#privacy) · [Report an issue](https://github.com/Qdo45/FreshTube/issues)
+[Download stable 4.1.0](https://github.com/Qdo45/FreshTube/releases/download/v4.1.0/FreshTube-4.1.0.zip) · [Installation](#installation) · [Privacy](#privacy) · [Report an issue](https://github.com/Qdo45/FreshTube/issues)
 
 ![Feed example with black thumbnails. Watched and live videos disappear while new uploads fill the gaps.](feed.svg)
 
 *Illustrative feed with blank video frames. All interface screenshots use synthetic data.*
 
-## 4.1.0 preview
+## 4.1.0 stable
 
 - Cache live card metadata weakly, reuse parsed metrics and release observers for removed cards.
 - Save and apply named filter and layout profiles. Local history, statistics and saved-video lists are kept separately.
@@ -22,7 +22,9 @@
 - Choose blur strength and opt in to keyboard shortcuts (Alt+Shift+F/P/H). Shortcuts are disabled by default.
 - Migrate previous statistics formats to include portrait filtering.
 
-[Preview release](https://github.com/Qdo45/FreshTube/releases/tag/v4.1.0-preview.1)
+- Complete dictionary coverage across 20 interface languages, including previously English-only settings. New translations are machine-assisted and may need linguistic refinement.
+
+[Stable release](https://github.com/Qdo45/FreshTube/releases/tag/v4.1.0)
 
 ## 4.0.4 preview
 
@@ -32,7 +34,7 @@
 - Statistics navigation can disappear when collection is disabled. Local viewing history is a separate option.
 - **Settings → Grid** previews the selected column count for Home and Subscriptions.
 - Before a settings reset, one local recovery snapshot is saved. Restore it from the reset section. It does not contain viewing history or saved video lists.
-- New interface labels are available in all supported languages. Some older advanced labels still fall back to English.
+- New interface labels are available in all supported languages. Older advanced dictionary entries have been localized in 4.1.0.
 
 [Preview release and ZIP](https://github.com/Qdo45/FreshTube/releases/tag/v4.0.4-preview.1)
 
@@ -56,13 +58,13 @@ Use the [preview release](https://github.com/Qdo45/FreshTube/releases/tag/v4.0.1
 
 - **Views and dates** can be hidden separately, including when a channel shares their row.
 - **Filters** include allowed title words, writing systems, limited regular expressions, repeat windows and impression counts. A card counts once per navigation after at least one second at 50% visibility. Unknown metrics pass through.
-- **Settings** offers separate grid sizes for Home and Subscriptions, optional player and feed controls, local retention limits and diagnostics. Some translations fall back to English.
+- **Settings** offers separate grid sizes for Home and Subscriptions, optional player and feed controls, local retention limits and diagnostics. Translations were expanded in 4.1.0.
 - **Card menu** adds a saved list with folders, pinning and timed hiding. Enable reminder notifications in Settings to receive desktop alerts.
 - **Updates** can include previews. Daily checks require opt-in. To update an unpacked installation, replace files in the same folder, reload FreshTube and refresh open YouTube tabs.
 
 ## 4.0 preview
 
-**Testing build.** The screenshots and instructions below describe the preview. Use Code → Download ZIP to try this branch. Back up your existing settings before upgrading. Keep the stable installation disabled while testing a second copy.
+**Upgrade:** Back up your existing settings before upgrading. Keep only one FreshTube installation enabled.
 
 | Where | Try this |
 | --- | --- |
@@ -116,9 +118,9 @@ By default, FreshTube hides Shorts and videos with at least 90% progress. It can
 
 ## Interface languages
 
-Choose **Auto** in the header to follow the browser language. Unsupported languages fall back to English. You can select English, Russian, Ukrainian, German, Spanish, French or Brazilian Portuguese manually. Refresh open YouTube tabs after switching languages to update existing controls.
+Choose **Auto** in the header to follow the browser language. Unsupported languages fall back to English. All 20 supported languages can be selected manually. Refresh open YouTube tabs after switching languages to update existing controls.
 
-Core controls are also available in Italian, Polish, Turkish, Japanese, Korean, Simplified Chinese, Traditional Chinese, Hindi, Indonesian, Dutch, Czech, Vietnamese and Arabic. These translations are partial. Some newer settings use English outside Russian.
+Supported languages: English, Russian, Ukrainian, German, Spanish, French, Brazilian Portuguese, Italian, Polish, Turkish, Japanese, Korean, Simplified Chinese, Traditional Chinese, Hindi, Indonesian, Dutch, Czech, Vietnamese and Arabic. All catalogued interface strings have translations. Machine-assisted translations have not been independently reviewed by native speakers. YouTube metadata interpretation is a separate feature.
 
 The language selector changes FreshTube. YouTube’s own language is independent. Sorting uses metadata available on loaded cards. Missing dates, regional abbreviations and changes to YouTube’s layout can affect recognition. Sorting does not change the player queue.
 

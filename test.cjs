@@ -121,3 +121,27 @@ console.log('Passed new interface localization and settings backup checks.');
 
 
 
+
+vm.runInNewContext(read('languages')+`
+for(const lang of ftLanguages){
+ ftLanguage(lang);
+ for(const [key,translations] of Object.entries(ftStrings)){
+  const value=lang==='ru'?key:packs[lang]?packs[lang][key]:translations[ftLanguages.indexOf(lang)];
+  assert.ok(typeof value==='string'&&value.trim(),lang+' missing '+key);
+  assert.ok(!value.includes('\\uFFFD'),lang+' corrupt '+key);
+  assert.ok(ftText(key).trim(),lang+' empty '+key);
+ }
+}
+`,{assert,chrome:ctx.chrome});
+console.log('Full dictionary coverage: 20 interface languages.');
+
+const manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
+assert.equal(manifest.version,'4.1.0');
+assert.ok(!manifest.version_name||manifest.version_name===manifest.version,'stable manifest');
+vm.runInNewContext(['languages','shared'].map(read).join('\n')+`
+assert.equal(compareTags('v4.1.0','v4.1.0-preview.1'),1);
+assert.equal(selectRelease([{tag_name:'v4.1.0'},{tag_name:'v4.2.0-preview.1',prerelease:true}],false).tag_name,'v4.1.0');
+assert.equal(selectRelease([{tag_name:'v4.1.0'},{tag_name:'v4.2.0-preview.1',prerelease:true}],true).tag_name,'v4.2.0-preview.1');
+`,{assert,chrome:ctx.chrome});
+
+

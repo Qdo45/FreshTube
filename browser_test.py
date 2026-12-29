@@ -7,7 +7,7 @@ stub="""<script>
 window.onerror=(msg,url,line)=>document.title='ERROR '+msg+' '+line;
 window.onunhandledrejection=e=>document.title='ERROR '+e.reason;
 const mock={language:'en',theme:'dark',base:{enabled:true,live:true,duplicates:true}};
-window.chrome={storage:{local:{get:async keys=>structuredClone(keys===null||keys===undefined?mock:Object.fromEntries([].concat(keys).filter(k=>k in mock).map(k=>[k,mock[k]]))),getKeys:async()=>Object.keys(mock),set:async p=>Object.assign(mock,structuredClone(p)),remove:async keys=>{for(const k of [].concat(keys))delete mock[k]},getBytesInUse:async()=>3000},onChanged:{addListener(){}}},i18n:{getUILanguage:()=>'en'},runtime:{getManifest:()=>({version:'4.1.0',version_name:'4.1.0-preview.1'}),onMessage:{addListener(){}},sendMessage:async()=>true},tabs:{query:async()=>[{id:1}],sendMessage:async()=>({total:18,page:'home',counts:{'Просмотренные':12,Shorts:6},dark:true})}};
+window.chrome={storage:{local:{get:async keys=>structuredClone(keys===null||keys===undefined?mock:Object.fromEntries([].concat(keys).filter(k=>k in mock).map(k=>[k,mock[k]]))),getKeys:async()=>Object.keys(mock),set:async p=>Object.assign(mock,structuredClone(p)),remove:async keys=>{for(const k of [].concat(keys))delete mock[k]},getBytesInUse:async()=>3000},onChanged:{addListener(){}}},i18n:{getUILanguage:()=>'en'},runtime:{getManifest:()=>({version:'4.1.0',version_name:'4.1.0'}),onMessage:{addListener(){}},sendMessage:async()=>true},tabs:{query:async()=>[{id:1}],sendMessage:async()=>({total:18,page:'home',counts:{'Просмотренные':12,Shorts:6},dark:true})}};
 window.confirm=()=>true;
 </script>"""
 def run(name,html):

@@ -1,8 +1,8 @@
 # Roadmap
 
-The 4.0 preview needs testing on live Home, Search, Watch and Subscriptions pages before promotion to stable.
+FreshTube 4.1 is the stable GitHub release. The next cycle focuses on reliability rather than adding filters.
 
-- Complete translations of advanced settings and regional metadata cases.
-- Validate changes to card geometry, hover controls and scroll anchors across browser sizes.
-- Compare CPU time and retained memory on long sessions with and without sorting.
-- Review store submission requirements after reliability testing.
+- Improve translation quality with feedback from native speakers.
+- Validate real YouTube layouts and metadata across supported browsers.
+- Measure CPU and retained memory during long sessions.
+- Prepare browser store submissions after reviewing policies and privacy requirements.

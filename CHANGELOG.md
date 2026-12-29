@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.1.0 stable
+
+- Complete the 20-language interface dictionary with 3,939 missing localized entries.
+- Add strict dictionary coverage tests and regressions for stable/preview release selection.
+- Keep keyboard shortcuts disabled by default.
+- Promote the 4.1.0 preview features to stable. See the release checklist for validation limits.
+
 ## 4.1.0 preview 1
 
 - Reuse live-card metadata and parsed metrics through weakly referenced caches.
