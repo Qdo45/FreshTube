@@ -3,7 +3,7 @@ html[data-ft-compact] ytd-rich-grid-renderer #contents:has(>ytd-rich-grid-row) {
 html[data-ft-compact] ytd-rich-grid-row:not([hidden]),html[data-ft-compact] ytd-rich-grid-row:not([hidden])>#contents{display:contents!important}
 html[data-ft-compact] ytd-rich-grid-row ytd-rich-item-renderer{margin-inline:calc(var(--ytd-rich-grid-item-margin,16px)/2)!important}
 [data-ft-more]{translate:0 var(--ft-load-offset)!important;pointer-events:none;opacity:0}
-html[data-ft-blurpreview] [data-ft-blur] :is(ytd-thumbnail,yt-thumbnail-view-model,.ytThumbnailViewModelImage,#thumbnail img,yt-image-banner-view-model,video){filter:blur(16px)!important;clip-path:inset(0)}
+html[data-ft-blurpreview] [data-ft-blur] :is(ytd-thumbnail,yt-thumbnail-view-model,.ytThumbnailViewModelImage,#thumbnail img,yt-image-banner-view-model,video){filter:blur(var(--ft-blur,16px))!important;clip-path:inset(0)}
 #ft-tools,#ft-toast{position:fixed;display:flex;align-items:center;gap:2px;border-radius:12px;padding:4px;background:#191c25;color:#fafafa;box-shadow:0 3px 14px #0005;font:14px system-ui;z-index:2147483646}
 html[data-ft-light] :is(#ft-tools,#ft-toast){background:white;color:#212231}
 #ft-tools button,#ft-toast button{cursor:pointer;background:transparent;color:inherit;font:600 19px system-ui;border:0;border-radius:8px;min-width:31px;height:31px;padding:0 5px}
@@ -76,7 +76,7 @@ html[data-ft-rounding] :is(ytd-thumbnail,yt-thumbnail-view-model,#thumbnail img)
 html[data-ft-fontsize] :is(#video-title,.ytLockupMetadataViewModelTitle){font-size:var(--ft-fontSize)!important;line-height:1.35!important}
 html[data-ft-titlelines] :is(#video-title,.ytLockupMetadataViewModelTitle){display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--ft-titleLines)!important;max-height:none!important;overflow:hidden}
 html[data-ft-hideavatar] ytd-rich-item-renderer :is(#avatar-link,yt-avatar-shape){display:none!important}
-html[data-ft-blurtitle] [data-ft-blur] :is(h3,#video-title,.ytLockupMetadataViewModelTitle,.yt-lockup-metadata-view-model__title),html[data-ft-blurchannel] [data-ft-blur] :is(#channel-name,ytd-channel-name,a[href^="/@"],a[href^="/channel/"]){filter:blur(7px)!important}
+html[data-ft-blurtitle] [data-ft-blur] :is(h3,#video-title,.ytLockupMetadataViewModelTitle,.yt-lockup-metadata-view-model__title),html[data-ft-blurchannel] [data-ft-blur] :is(#channel-name,ytd-channel-name,a[href^="/@"],a[href^="/channel/"]){filter:blur(var(--ft-textblur,7px))!important}
 #ft-tools,.ft-actions{opacity:var(--ft-alpha,1)}
 .ft-actions{position:absolute;inset:5px auto auto 5px;display:flex;z-index:6}
 .ft-actions button{background:#161820;color:white;cursor:pointer;border:0;border-radius:6px}

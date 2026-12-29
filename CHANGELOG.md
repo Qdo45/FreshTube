@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.1.0 preview 1
+
+- Reuse live-card metadata and parsed metrics through weakly referenced caches.
+- Add named filter profiles, per-filter pauses and channel-specific numeric exceptions.
+- Add portrait-thumbnail filtering, adjustable blur strength and opt-in keyboard shortcuts.
+- Migrate old statistics to include portrait videos while preserving counter positions.
+
 ## 4.0.4 preview 1
 
 - Add configurable Home sections, simple and advanced modes, pinned settings, optional empty-section hiding and statistics tab visibility.

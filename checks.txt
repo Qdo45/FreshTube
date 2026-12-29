@@ -1,0 +1,66 @@
+const el=document.querySelector('ytd-rich-item-renderer'),item=info(el),errors=[];let tests=0;
+function ok(v,n){tests++;if(!v)errors.push(n)}
+for(const hideViews of [true,false])for(const hideDate of [true,false]){
+ Object.assign(data,{hideViews,hideDate});invalidate();scan(true);
+ for(const [id,h] of Object.entries({author:false,views:hideViews,age:hideDate}))ok((getComputedStyle(document.getElementById(id)).display==='none')===h,id+hideViews+hideDate);
+}
+function test(o,r){const actual=blocked(el,{...defaults,...o},item)||false;ok(actual===r,JSON.stringify(o)+'='+actual)}
+test({unavailable:true},false);test({minTime:4},'duration');test({maxTime:2},'duration');test({minViews:42000},'views');test({maxViews:40000},'views');test({minViews:41000},false);test({words:'удалено'},'Стоп-слова');test({patterns:'^видео'},'Стоп-слова');test({channels:'igm'},'Каналы');
+data.remember=true;data['seen:'+item.id]=95;test({},'Просмотренные');data['date:'+item.id]=1;
+el.insertAdjacentHTML('beforeend','<yt-badge-shape overlay-style="LIVE">LIVE</yt-badge-shape>');test({expire:1,live:true},'Эфиры');
+delete data['seen:'+item.id];el.lastChild.remove();
+for(const [text,key,r] of [['Members only','members','members'],['Private video','unavailable','unavailable'],['Scheduled for','scheduled','Премьеры'],['Premieres tomorrow','premieres','Премьеры'],['Streamed live yesterday','replays','Записи эфиров']]){
+ el.insertAdjacentHTML('beforeend','<ytd-badge-supported-renderer>'+text+'</ytd-badge-supported-renderer>');test({[key]:true},r);el.lastChild.remove()
+}
+data['hide:'+item.id]=true;test({},'Скрыты вручную');
+delete data['hide:'+item.id];
+const check=(patch,o,r)=>ok((blocked(el,{...defaults,...o},{...item,...patch})||false)===r,JSON.stringify(o));
+check({url:new URL('https://www.youtube.com/playlist?list=X'),id:null},{lists:true},'Плейлисты');
+check({url:new URL('https://www.youtube.com/watch?v=abcdefghijk&list=RDx')},{mix:true},'Миксы');
+el.insertAdjacentHTML('beforeend','<div id="unavailable-message">Private video</div>');check({id:null},{unavailable:true},'unavailable');el.lastChild.remove();
+data['exposure:'+item.id]={count:3,at:Date.now()};test({impressions:3},'Стоп-слова');test({recentDays:2},'Стоп-слова');test({impressions:4},false);
+test({titleScript:'Cyrillic'},'Стоп-слова');test({words:'видео',allowWords:'удалено'},false);
+data['mark:'+item.id]=true;test({},'Просмотренные');data['keep:'+item.id]=true;test({},false);
+delete data['mark:'+item.id];delete data['keep:'+item.id];
+const limited=diversity({inRow:21});for(let i=0;i<22;i++)ok(limited(item)===(i===21),'limit'+i);
+document.getElementById('age').textContent='3 дня назад';invalidate();test({ageDays:2},'age');
+document.getElementById('views').textContent='2,7 млн';invalidate();test({maxViews:2500000},'views');
+document.getElementById('author').firstChild.textContent='24 LIVE TV';test({live:true},false);
+
+document.getElementById('author').firstChild.textContent='IGM';
+data.base={...defaults,duplicates:true};const twin=el.cloneNode(true);document.body.append(twin);invalidate();scan(true);
+ok(document.querySelectorAll('[data-ft-hide]').length===1,'duplicate');
+data.base.duplicates=false;invalidate();scan(true);ok(!document.querySelector('[data-ft-hide]'),'restore duplicate');
+twin.remove();
+const post=document.createElement('ytd-post-renderer');ok(blocked(post,{...defaults,posts:true})==='Публикации','post');
+el.insertAdjacentHTML('beforeend','<div class="ytThumbnailViewModelImage"><img></div>');
+const blurry=s=>getComputedStyle(el.querySelector(s)).filter.includes('blur');
+for(const key of ['blurTitle','blurChannel','blurPreview']){
+ Object.assign(data,{blurTitle:false,blurChannel:false,blurPreview:false,[key]:true});
+ invalidate();scan(true);
+ for(const [k,s] of Object.entries({blurTitle:'#video-title',blurChannel:'#author a',blurPreview:'.ytThumbnailViewModelImage'}))ok(blurry(s)===(k===key),key+s);
+}
+el.querySelector('img').click();ok(!blurry('.ytThumbnailViewModelImage'),'reveal');
+revealed.clear();data.base.spoilers='absent';invalidate();scan(true);ok(!blurry('.ytThumbnailViewModelImage'),'no match');
+data.base.spoilers='удалено';invalidate();scan(true);ok(blurry('.ytThumbnailViewModelImage'),'match');
+data.power=false;scan(true);ok(!blurry('.ytThumbnailViewModelImage'),'off');
+data.power=true;data.base={...defaults};invalidate();scan(true);
+const portrait=el.querySelector('img');
+Object.defineProperties(portrait,{naturalWidth:{value:360,configurable:true},naturalHeight:{value:640,configurable:true}});
+el.querySelector('.ytThumbnailViewModelImage').classList.add('ytThumbnailViewModelImage');
+test({vertical:true},'vertical');
+Object.defineProperty(portrait,'naturalWidth',{value:1280,configurable:true});test({vertical:true},false);
+data.channelRules={'@igm':{mode:'noViews',until:0}};test({minViews:3000000},false);
+data.channelRules={'@igm':{mode:'noAge',until:0}};test({ageDays:1},false);
+data.channelRules={'@igm':{mode:'noDuration',until:0}};test({minTime:60},false);
+delete data.channelRules;
+data.base.minViews=4000000;data.filterPauses={views:Date.now()+1000};ok(effectiveOptions(data,'base').minViews===0,'pause views');ok(optionsFor(data,'base').minViews===4000000,'saved views');ok(effectiveOptions(data,'base',Date.now()+2000).minViews===4000000,'expired pause');
+data.base.minViews=0;data.filterPauses={};data.blurPreview=true;data.blurStrength=24;invalidate();scan(true);ok(getComputedStyle(el.querySelector('.ytThumbnailViewModelImage')).filter.includes('24px'),'blur strength');
+let hotkeyWrites=0;chrome.storage.local.set=async()=>hotkeyWrites++;
+document.body.dispatchEvent(new KeyboardEvent('keydown',{altKey:true,shiftKey:true,code:'KeyF',bubbles:true}));ok(hotkeyWrites===0,'shortcuts disabled');
+data.keyboardShortcuts=true;document.body.dispatchEvent(new KeyboardEvent('keydown',{altKey:true,shiftKey:true,code:'KeyF',bubbles:true}));ok(hotkeyWrites===1,'shortcuts enabled');
+document.title=tests+' tests '+(errors.join(',')||'PASS');
+
+
+
+

@@ -46,7 +46,7 @@ async function init(){
     location.reload();
   };
   for(const [key,name] of Object.entries(pages))get('scope').add(new Option(name,key));
-  initExtras();initDashboard();initUI();initFinder();initControl();initInterface();initMore();render();showUsage();
+  initExtras();initDashboard();initUI();initFinder();initControl();initInterface();initPresets();initMore();render();showUsage();
   get('scope').onchange=e=>{scope=e.target.value;render()};
   get('custom').onchange=e=>{save(scope,e.target.checked?optionsFor(data,'base'):null);render()};
   for(const key in defaults){
@@ -75,8 +75,9 @@ async function init(){
     let update=false;
     for(const [key,c] of Object.entries(changes)){
       if(key.startsWith('exposure:'))continue;
+      if(key==='filterPauses'||key==='filterPresets'){if(c.newValue===undefined)delete data[key];else data[key]=c.newValue;renderPresets();continue}
       if(key==='ftTotals'||key.startsWith('ftDay:')){
-        if(c.newValue===undefined)delete data[key];else data[key]=c.newValue;
+        if(c.newValue===undefined)delete data[key];else Object.assign(data,normalizeStats({[key]:c.newValue}));
         queueDashboard();continue;
       }
       if(key.startsWith('resume:')){if(data.autoHideEmpty)refreshEmpty();continue}

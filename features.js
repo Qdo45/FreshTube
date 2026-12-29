@@ -2,7 +2,7 @@ const diagnostics={hits:0,misses:0,scans:0,sum:0,last:0,errors:0};
 function diagnose(ms){diagnostics.last=ms;diagnostics.sum+=ms;diagnostics.scans++}
 function diagnosticReport(){
   const {hits,misses,scans,sum,last,errors}=diagnostics;
-  return ['FreshTube 4.0.4',pageOf(location.pathname),'Cards: '+document.querySelectorAll(cards).length,'Hidden: '+total,'Scans: '+scans,'Last / mean (ms): '+last.toFixed(1)+' / '+(sum/Math.max(1,scans)).toFixed(1),'Cache: '+cache.size+' · '+Math.round(100*hits/Math.max(1,hits+misses))+'%','Storage errors: '+errors].join('\n');
+  return ['FreshTube 4.1.0',pageOf(location.pathname),'Cards: '+document.querySelectorAll(cards).length,'Hidden: '+total,'Scans: '+scans,'Last / mean (ms): '+last.toFixed(1)+' / '+(sum/Math.max(1,scans)).toFixed(1),'Cache hit rate: '+Math.round(100*hits/Math.max(1,hits+misses))+'%','Storage errors: '+errors].join('\n');
 }
 function featureLayout(active){
   const root=document.documentElement;
@@ -12,7 +12,7 @@ function featureLayout(active){
     root.toggleAttribute('data-ft-cols',true);
     root.style.setProperty('--ft-count',cols);root.style.setProperty('--ft-cols',cols);
   }
-  if(!active)impressionObserver.disconnect();
+  const o=effectiveOptions(data,pageOf(location.pathname));if(!active||(!o.impressions&&!o.recentDays))impressionObserver.disconnect();
 }
 const sessionImpressions=new Set(),pendingExposure=new WeakMap();
 const impressionObserver=new IntersectionObserver(entries=>{
@@ -23,7 +23,7 @@ const impressionObserver=new IntersectionObserver(entries=>{
     const id=info(el).id;
     pendingExposure.set(el,setTimeout(()=>{
       if(!el.isConnected||document.hidden||el.closest('[data-ft-hide]')||peeking||data.power===false||data.pauseUntil>Date.now()||info(el).id!==id||sessionImpressions.has(id))return;
-      const o=optionsFor(data,pageOf(location.pathname));
+      const o=effectiveOptions(data,pageOf(location.pathname));
       if(!o.impressions&&!o.recentDays)return;
       sessionImpressions.add(id);
       const key='exposure:'+id;
@@ -80,7 +80,7 @@ function addMenu(el,host){
       });
       option(ru?'Скрыть канал на неделю':'Mute channel for 7 days',()=>chrome.storage.local.set({channelRules:{...data.channelRules,[channel]:{mode:'ban',until:Date.now()+604800000}}}));
     }
-    const o=optionsFor(data,pageOf(location.pathname));
+    const o=effectiveOptions(data,pageOf(location.pathname));
     const reason=el.dataset.ftShown||blocked(el,o,item);
     const note=document.createElement('p');note.textContent=[pages[pageOf(location.pathname)],channelRule(item),reason?ftText(reason):'✓',o.enabled?o.threshold+'%':''].filter(Boolean).join(' · ');
     menu.append(note);option('×',close);

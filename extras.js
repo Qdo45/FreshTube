@@ -1,4 +1,4 @@
-const globals={interfaceMode:"advanced",hideHomeNumbers:false,hideHomeFilters:false,hideHomeShortcuts:false,hideHomePause:false,hideHomeReasons:false,autoHideEmpty:false,hideStatsWhenOff:true,settingPins:"",hideContinue:false,hideSaved:false,blurPreview:false,comments:false,side:false,end:false,hints:false,premium:false,recommended:false,previews:false,moreActions:false,autoRemove:false,historyDays:0,historyCap:0,homeCols:0,subsCols:0,"cols": 0, "space": 0, "rounding": 0, "fontSize": 0, "titleLines": 0, "hideAvatar": false, "hideViews": false, "hideDate": false, "blurTitle": false, "blurChannel": false, "toolSize": 0, "alpha": 0, "delayIn": 0, "delayOut": 0, "rightClick": false, "persistTools": false, "retention": 0, "resume": false, "detailsStats": false,foldYou:true,foldSubs:true,unifiedSubs:true,collectStats:true,sortMode:'native',sort_home:'',sort_search:'',sort_subs:'',sort_watch:'',theme:'auto',badge:true,reveal:true,btnMark:true,btnHide:true,btnBan:true,btnKeep:true,position:'tl',accent:'red',tools:true,compact:true,fill:true};
+const globals={blurStrength:16,keyboardShortcuts:false,filterPresets:"",interfaceMode:"advanced",hideHomeNumbers:false,hideHomeFilters:false,hideHomeShortcuts:false,hideHomePause:false,hideHomeReasons:false,autoHideEmpty:false,hideStatsWhenOff:true,settingPins:"",hideContinue:false,hideSaved:false,blurPreview:false,comments:false,side:false,end:false,hints:false,premium:false,recommended:false,previews:false,moreActions:false,autoRemove:false,historyDays:0,historyCap:0,homeCols:0,subsCols:0,"cols": 0, "space": 0, "rounding": 0, "fontSize": 0, "titleLines": 0, "hideAvatar": false, "hideViews": false, "hideDate": false, "blurTitle": false, "blurChannel": false, "toolSize": 0, "alpha": 0, "delayIn": 0, "delayOut": 0, "rightClick": false, "persistTools": false, "retention": 0, "resume": false, "detailsStats": false,foldYou:true,foldSubs:true,unifiedSubs:true,collectStats:true,sortMode:'native',sort_home:'',sort_search:'',sort_subs:'',sort_watch:'',theme:'auto',badge:true,reveal:true,btnMark:true,btnHide:true,btnBan:true,btnKeep:true,position:'tl',accent:'red',tools:true,compact:true,fill:true};
 let lastDark;
 function showStats(r){
   if(typeof r.dark==='boolean')lastDark=r.dark;
@@ -16,7 +16,7 @@ function syncHome(){
   if(data.hideSaved)get('savedPanel').open=false;
 }
 function renderExtras(){
-  syncHome();syncInterface();drawGridPreview();renderPins();
+  syncHome();syncInterface();drawGridPreview();renderPins();renderPresets();
   for(const [k,v] of Object.entries(globals)){
     const el=get(k);if(!el)continue;
     if(el.type==='checkbox')el.checked=data[k]??v;else el.value=data[k]??v;
@@ -55,12 +55,13 @@ function validateBackup(obj){
       (key!=='language'||['auto',...ftLanguages].includes(v)) && (key!=='theme'||['auto','light','dark'].includes(v));
   }
   for(const [k,v] of Object.entries(withoutLegacyLimits(normalizeStats(obj.data)))){
-    if(k==='knownChannels'){
+    if(k==='filterPresets'){if(typeof v!=='string'||v.length>200000||(v!==''&&!validPresets(v)))throw Error(k);
+    }else if(k==='knownChannels'){
       if(!Array.isArray(v)||v.length>3000||v.some(x=>typeof x!=='string'))throw Error(k);
     }else if(/^date:[\w-]{11}$/.test(k)){
       if(!Number.isSafeInteger(v))throw Error(k);
     }else if(k==='channelRules'){
-      if(!v||typeof v!=='object'||Array.isArray(v)||Object.values(v).some(r=>!r||!['always','day','long','offline','repeat','ban'].includes(r.mode)||!Number.isSafeInteger(r.until)))throw Error('Channel rules');
+      if(!v||typeof v!=='object'||Array.isArray(v)||Object.values(v).some(r=>!r||!['always','day','long','offline','repeat','ban','noViews','noAge','noDuration'].includes(r.mode)||!Number.isSafeInteger(r.until)))throw Error('Channel rules');
     }else if(/^ftDay:\d{1,6}$/.test(k)){
       if(!validDay(v)||Number(k.slice(6))>localDay()+1)throw Error(ftText('Некорректная статистика за день'));
     }else if(k==='ftTotals'){
@@ -83,7 +84,7 @@ async function backup(){
   const saved=await chrome.storage.local.get(null);
   for(const k of Object.keys(saved))if(/^(resume|detail|later|exposure):/.test(k))delete saved[k];
   saved.base=optionsFor(saved,'base');
-  for(const k of ['pauseUntil','releaseInfo','lastCheck','dailyCheck','previewChannel','resetSnapshot'])delete saved[k];
+  for(const k of ['pauseUntil','releaseInfo','lastCheck','dailyCheck','previewChannel','resetSnapshot','filterPauses'])delete saved[k];
   return {app:'FreshTube',version:1,data:withoutLegacyLimits(saved)};
 }
 async function restore(obj){

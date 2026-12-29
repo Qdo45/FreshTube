@@ -12,6 +12,18 @@
 
 *Illustrative feed with blank video frames. All interface screenshots use synthetic data.*
 
+## 4.1.0 preview
+
+- Cache live card metadata weakly, reuse parsed metrics and release observers for removed cards.
+- Save and apply named filter and layout profiles. Local history, statistics and saved-video lists are kept separately.
+- Pause individual filter groups for 15 minutes without changing their stored settings.
+- Add channel-specific exemptions for view count, age and duration.
+- Detect portrait thumbnails when intrinsic image dimensions are available. Unknown dimensions pass through; Shorts remain unchanged.
+- Choose blur strength and opt in to keyboard shortcuts (Alt+Shift+F/P/H). Shortcuts are disabled by default.
+- Migrate previous statistics formats to include portrait filtering.
+
+[Preview release](https://github.com/Qdo45/FreshTube/releases/tag/v4.1.0-preview.1)
+
 ## 4.0.4 preview
 
 - **Settings → Home page**: hide individual sections, pin frequently used settings, or automatically hide empty saved-video sections.
@@ -135,3 +147,5 @@ See [privacy details](PRIVACY.md) for optional permissions and backup exclusions
 Load the repository root as an unpacked extension. Run `node test.cjs` for offline checks covering translations, backup validation, profiles and localized metadata samples. Language strings live in `languages.js`. Keep statistics identifiers stable so existing data remains readable.
 
 FreshTube is an independent browser extension and is not affiliated with YouTube or Google.
+[Release readiness checklist](RELEASE-CHECKLIST.md).
+![Filter profiles and temporary pauses](profiles-preview.png)

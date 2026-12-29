@@ -1,4 +1,4 @@
-const defaults = {allowWords:'',patterns:'',titleScript:'',impressions:0,recentDays:0,groups:'',"minTime": 0, "maxTime": 0, "ageDays": 0, "minViews": 0, "maxViews": 0, "noViews": false, "members": false, "unavailable": false, "premieres": false, "scheduled": false, "perChannel": 0, "inRow": 0, "spareFavorites": false, "expire": 0, "spoilerEnd": "", "knownOnly": false,duplicates:false,replays:false,spoilers:'',enabled:true,threshold:90,showShorts:false,live:false,upcoming:false,mix:false,lists:false,posts:false,channels:'',words:''};
+const defaults = {vertical:false,allowWords:'',patterns:'',titleScript:'',impressions:0,recentDays:0,groups:'',"minTime": 0, "maxTime": 0, "ageDays": 0, "minViews": 0, "maxViews": 0, "noViews": false, "members": false, "unavailable": false, "premieres": false, "scheduled": false, "perChannel": 0, "inRow": 0, "spareFavorites": false, "expire": 0, "spoilerEnd": "", "knownOnly": false,duplicates:false,replays:false,spoilers:'',enabled:true,threshold:90,showShorts:false,live:false,upcoming:false,mix:false,lists:false,posts:false,channels:'',words:''};
 const pages = {};
 function init_pages(){Object.assign(pages,{base:ftText('Все страницы'),home:ftText('Главная'),search:ftText('Поиск'),watch:ftText('Рекомендации'),subs:ftText('Подписки')})}
 init_pages();
@@ -21,7 +21,7 @@ async function preferences(includeMeta=true){
   const keys=(await storageKeys()).filter(k=>(includeMeta||k!=='resetSnapshot')&&!k.startsWith('seen:')&&!k.startsWith('resume:')&&!k.startsWith('detail:')&&(includeMeta||(k!=='ftTotals'&&!k.startsWith('ftDay:')&&!k.startsWith('meta:'))));
   return normalizeStats(await chrome.storage.local.get(keys));
 }
-const statReasons=['Просмотренные','Shorts','Дубликаты','Скрыты вручную','Каналы','Публикации','Стоп-слова','Миксы','Плейлисты','Премьеры','Эфиры','Записи эфиров',"duration", "age", "views", "members", "unavailable", "diversity"];
+const statReasons=['Просмотренные','Shorts','Дубликаты','Скрыты вручную','Каналы','Публикации','Стоп-слова','Миксы','Плейлисты','Премьеры','Эфиры','Записи эфиров',"duration", "age", "views", "members", "unavailable", "diversity", "vertical"];
 function localDay(d=new Date()){
   return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
 }
@@ -46,19 +46,19 @@ init_sortModes();
 const dailySections=['home','subs','search','watch','base'];
 function dayRecord(){return [...zeroStats(),0,0,0,0,0,0,0,0]}
 function validDay(row){
-  return Array.isArray(row)&&row.length===26&&row.every(n=>Number.isSafeInteger(n)&&n>=0&&n<1e12);
+  return Array.isArray(row)&&row.length===statReasons.length+8&&row.every(n=>Number.isSafeInteger(n)&&n>=0&&n<1e12);
 }
 function sendMetric(extra){
   chrome.runtime.sendMessage?.({type:'ft-add',row:zeroStats(),...extra})?.catch(()=>{});
 }
 
 function normalizeStats(x){
-  const grow=row=>Array.isArray(row)&&row.length===12?[...row,0,0,0,0,0,0]:row;
+  const grow=row=>Array.isArray(row)&&[12,18].includes(row.length)?[...row,...Array(statReasons.length-row.length).fill(0)]:row;
   if(x.ftTotals?.days){
     x.ftTotals.all=grow(x.ftTotals.all);
     for(const k of Object.keys(x.ftTotals.days))x.ftTotals.days[k]=grow(x.ftTotals.days[k]);
   }
-  for(const k of Object.keys(x))if(k.startsWith('ftDay:')&&Array.isArray(x[k])&&x[k].length===20)x[k]=[...grow(x[k].slice(0,12)),...x[k].slice(12)];
+  for(const k of Object.keys(x))if(k.startsWith('ftDay:')&&Array.isArray(x[k])&&[20,26].includes(x[k].length)){const n=x[k].length-8;x[k]=[...grow(x[k].slice(0,n)),...x[k].slice(n)]}
   return x;
 }
 function rebuild(x){
@@ -84,4 +84,28 @@ function selectRelease(list,preview){
 function installedTag(){
   const m=chrome.runtime.getManifest();
   return 'v'+(m.version_name||m.version);
+}
+
+const pauseGroups={watched:['enabled'],live:['live','replays','upcoming','premieres','scheduled'],duration:['minTime','maxTime'],views:['minViews','maxViews','noViews'],age:['ageDays'],words:['words','patterns','titleScript'],repeat:['impressions','recentDays','duplicates','perChannel','inRow'],vertical:['vertical']};
+function effectiveOptions(d,page,now=Date.now()){
+  const o=optionsFor(d,page);
+  for(const [group,keys] of Object.entries(pauseGroups))if(d.filterPauses?.[group]>now)
+    for(const k of keys)o[k]=typeof defaults[k]==='boolean'?false:typeof defaults[k]==='number'?0:'';
+  return o;
+}
+const presetLayout={sortMode:'native',sort_home:'',sort_subs:'',sort_search:'',sort_watch:'',cols:0,homeCols:0,subsCols:0,compact:true,unifiedSubs:true,blurPreview:false,blurTitle:false,blurChannel:false,blurStrength:16};
+function validPresets(source){
+ try{
+   if(typeof source!=='string'||source.length>200000)return false;
+   const a=JSON.parse(source);
+   if(!Array.isArray(a)||a.length>20)return false;
+   const valid=(v,model)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.entries(v).every(([k,x])=>Object.hasOwn(model,k)&&typeof x===typeof model[k]&&(typeof x!=='number'||Number.isSafeInteger(x)&&x>=0));
+   return a.every(p=>p&&typeof p.name==='string'&&p.name.length>0&&p.name.length<=60&&p.settings&&valid(p.settings.base,defaults)&&Object.entries(p.settings).every(([k,v])=>Object.hasOwn(pages,k)?valid(v,defaults):Object.hasOwn(presetLayout,k)&&valid({[k]:v},presetLayout)));
+ }catch{return false}
+}
+function profileSnapshot(d){
+ const result={base:optionsFor(d,'base')};
+ for(const p of ['home','search','watch','subs'])if(d[p])result[p]=optionsFor(d,p);
+ for(const [k,v] of Object.entries(presetLayout))result[k]=d[k]??v;
+ return result;
 }

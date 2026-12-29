@@ -37,7 +37,7 @@
 <label>Максимум просмотров<input type="number" id="maxViews" min="0"></label>
 <label>Без просмотров<input type="checkbox" id="noViews"></label>
 <label>Для спонсоров<input type="checkbox" id="members"></label>
-<label>Недоступные видео<input type="checkbox" id="unavailable"></label>
+<label>Вертикальные видео<input type="checkbox" id="vertical"></label><label>Недоступные видео<input type="checkbox" id="unavailable"></label>
 <label>Только премьеры<input type="checkbox" id="premieres"></label>
 <label>Только будущие эфиры<input type="checkbox" id="scheduled"></label>
 <label>От канала на 20 карточек<input type="number" id="perChannel" min="0"></label>
@@ -52,7 +52,7 @@
 <label>Скрывать после показов<input id="impressions" type="number" min="0"></label>
 <label>Скрывать повторно, дней<input id="recentDays" type="number" min="0"></label></details></fieldset>
 </section>
-<section hidden><h2>Избранное</h2><p>Каналы проходят обычные фильтры. Исключения для роликов отменяют только скрытие по просмотру.</p><details><summary>Правила каналов</summary><input id="authorRule" placeholder="Название канала или @имя" maxlength="160"><select id="ruleMode"><option value="ban">Заблокировать канал</option><option value="always">Всегда показывать</option><option value="day">Только за сутки</option><option value="offline">Без эфиров</option><option value="repeat">Разрешить повторы</option><option value="long">От 30 минут</option></select><label>Дней<select id="ruleDays"><option value="0">Без срока</option><option>1</option><option>7</option><option>30</option></select></label><button id="applyRule">Добавить</button><div id="ruleRows"></div></details><div id="listFav"></div></section>
+<section hidden><h2>Избранное</h2><p>Каналы проходят обычные фильтры. Исключения для роликов отменяют только скрытие по просмотру.</p><details><summary>Правила каналов</summary><input id="authorRule" placeholder="Название канала или @имя" maxlength="160"><select id="ruleMode"><option value="ban">Заблокировать канал</option><option value="always">Всегда показывать</option><option value="day">Только за сутки</option><option value="offline">Без эфиров</option><option value="repeat">Разрешить повторы</option><option value="long">От 30 минут</option><option value="noViews">Без ограничения просмотров</option><option value="noAge">Без ограничения возраста</option><option value="noDuration">Без ограничения длительности</option></select><label>Дней<select id="ruleDays"><option value="0">Без срока</option><option>1</option><option>7</option><option>30</option></select></label><button id="applyRule">Добавить</button><div id="ruleRows"></div></details><div id="listFav"></div></section>
 <section hidden><h2>Блокировки</h2><p>Здесь собраны общие блокировки и ручные отметки. Каналы для отдельных разделов задаются в фильтрах.</p><div id="listBan"></div></section>
 <section id="dashboard" hidden>
 <div class="dashhead"><h2>Статистика</h2><button id="enlarge" title="Открыть статистику в новой вкладке">На весь экран ↗</button><button id="csv">↓ CSV</button></div>
@@ -90,7 +90,7 @@
 <label>Скрыть аватарки<input type="checkbox" id="hideAvatar"></label>
 <label>Скрыть просмотры<input type="checkbox" id="hideViews"></label>
 <label>Скрыть дату<input type="checkbox" id="hideDate"></label>
-<label>Размывать превью<input type="checkbox" id="blurPreview"></label><label>Размывать заголовок<input type="checkbox" id="blurTitle"></label>
+<label>Сила размытия<input id="blurStrength" type="range" min="2" max="32" step="1"></label><label>Размывать превью<input type="checkbox" id="blurPreview"></label><label>Размывать заголовок<input type="checkbox" id="blurTitle"></label>
 <label>Размывать канал<input type="checkbox" id="blurChannel"></label><p>Без слов антиспойлера размытие действует на все видео. Нажмите на размытый элемент, чтобы открыть его.</p>
 </details><details><summary>Внешний вид</summary>
 <label>Тема<select id="theme"><option value="auto">Как на YouTube</option><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
@@ -123,7 +123,7 @@
 <p>Для обычных видео сохраняются ID и самый дальний момент просмотра в процентах. Перемотка учитывается. При отключении записи история перестаёт применяться.</p>
 <footer><small id="size"></small><button id="clear">Очистить историю</button></footer></details>
 <details><summary>Элементы YouTube</summary><label>Скрывать комментарии<input type="checkbox" id="comments"></label><label>Скрывать похожие видео<input type="checkbox" id="side"></label><label>Скрывать конечные заставки<input type="checkbox" id="end"></label><label>Скрывать подсказки плеера<input type="checkbox" id="hints"></label><label>Скрывать предложения Premium<input type="checkbox" id="premium"></label><label>Скрывать каналы в поиске<input type="checkbox" id="recommended"></label><label>Отключить превью в ленте<input type="checkbox" id="previews"></label><label>Меню на карточках<input type="checkbox" id="moreActions"></label><label>Убирать отложенные после просмотра<input type="checkbox" id="autoRemove"></label><button id="reminderPermission">Разрешить напоминания</button></details><details><summary>Диагностика</summary><pre id="diagnostic"></pre><button id="copyReport">Скопировать диагностику</button>
-</details><details id="updates"><summary>Обновления</summary>
+</details><details id="presets"><summary>Профили фильтров</summary><input id="presetName" maxlength="60" placeholder="Название профиля"><button id="savePreset">Сохранить профиль</button><div id="presetRows"></div><h3>Временно отключить фильтр</h3><div class="row"><select id="pauseFilter"></select><button id="pauseFilterButton">15 минут</button></div><div id="pauseRows"></div></details><details><summary>Горячие клавиши</summary><label>Горячие клавиши<input type="checkbox" id="keyboardShortcuts"></label><p>Alt + Shift + F — FreshTube<br>Alt + Shift + P — 5 min<br>Alt + Shift + H — Show hidden</p></details><details id="updates"><summary>Обновления</summary>
 <p id="installed"></p><label>Включать предварительные версии<input id="previewChannel" type="checkbox"></label><label>Проверять раз в сутки<input id="dailyCheck" type="checkbox"></label><div class="row"><button id="latest">Проверить обновления</button><a href="https://github.com/Qdo45/FreshTube/releases" target="_blank" rel="noopener">GitHub</a></div>
 <p id="checkStatus" role="status"></p><div id="releaseBox"></div></details><details id="transfer"><summary>Резервная копия</summary>
 <p>JSON включает настройки, списки, ручные отметки и локальную историю. Храните его в надёжном месте.</p>
@@ -135,5 +135,5 @@
 
 <button id="restoreReset" hidden>Восстановить настройки до сброса</button><button id="reset">Сбросить настройки без удаления истории</button></details></div></div>
 </section>
-<footer><small id="state" role="status">Изменения сохраняются сразу</small><small>4.0.4</small></footer>
-</main></div><script src="languages.js"></script><script src="shared.js"></script><script src="interface.js"></script><script src="extras.js"></script><script src="ui.js"></script><script src="dashboard.js"></script><script src="finder.js"></script><script src="control.js"></script><script src="popup.js"></script></body></html>
+<footer><small id="state" role="status">Изменения сохраняются сразу</small><small>4.1.0</small></footer>
+</main></div><script src="languages.js"></script><script src="shared.js"></script><script src="interface.js"></script><script src="presets.js"></script><script src="extras.js"></script><script src="ui.js"></script><script src="dashboard.js"></script><script src="finder.js"></script><script src="control.js"></script><script src="popup.js"></script></body></html>

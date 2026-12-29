@@ -22,10 +22,10 @@ async function saveStats(msg){
   const daily=validDay(stored[key])?stored[key]:dayRecord();
   const added=msg.row.reduce((a,b)=>a+b,0);
   const section=dailySections.indexOf(msg.page);
-  daily[18]+=Number.isSafeInteger(msg.processed)&&msg.processed>0?msg.processed:0;
-  daily[19]+=msg.play===true?1:0;
-  daily[20]+=msg.block===true?1:0;
-  daily[21+(section<0?4:section)]+=added;
+  daily[statReasons.length]+=Number.isSafeInteger(msg.processed)&&msg.processed>0?msg.processed:0;
+  daily[statReasons.length+1]+=msg.play===true?1:0;
+  daily[statReasons.length+2]+=msg.block===true?1:0;
+  daily[statReasons.length+3+(section<0?4:section)]+=added;
   msg.row.forEach((value,i)=>{daily[i]+=value;current.all[i]+=value});
   await chrome.storage.local.set({ftTotals:current,[key]:daily});
 }

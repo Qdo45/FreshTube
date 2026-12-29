@@ -29,7 +29,7 @@ function countHidden(el,why){
   if(!knownCards.has(el))countCard(el,stable);
   counted.set(el,stable);
   statDelta[index]++;
-  if(data.detailsStats){const item=cache.get(el)?.item;if(item?.channel)detail('channel',item.channel);if(index===6&&item)for(const w of ruleLines(optionsFor(data,pageOf(location.pathname)).words))if(item.title.toLowerCase().includes(w))detail('word',w)}
+  if(data.detailsStats){const item=cache.get(el)?.item;if(item?.channel)detail('channel',item.channel);if(index===6&&item)for(const w of ruleLines(effectiveOptions(data,pageOf(location.pathname)).words))if(item.title.toLowerCase().includes(w))detail('word',w)}
 }
 function flushStats(){
   if(!processed&&!statDelta.some(Boolean))return;
@@ -80,12 +80,12 @@ function metric(text,mode){
 const collator=new Intl.Collator(document.documentElement.lang||undefined,{numeric:true,sensitivity:'base'});
 function sortValue(el,mode){
   const entry=cache.get(el);
-  if(entry?.sortMode===mode)return entry.sortValue;
+  if(entry?.metrics?.has(mode))return entry.metrics.get(mode);
   const item=entry?.item||info(el);
   let value=null;
   if(item.id && !item.url?.pathname.startsWith('/shorts/')){
     if(mode==='title')value=item.title||null;
-    else if(!['short','long'].includes(mode)&&(value=readMetric(el,mode))!==null)return value;
+    else if(!['short','long'].includes(mode)&&(value=readMetric(el,mode))!==null){entry?.metrics?.set(mode,value);return value}
     else{
       const selector=mode==='short'||mode==='long'?'#time-status,ytd-thumbnail-overlay-time-status-renderer,yt-thumbnail-badge-view-model,yt-badge-shape,.yt-badge-shape__text,#length':'#metadata-line,.yt-content-metadata-view-model__metadata-row,.ytContentMetadataViewModelMetadataRow,#video-info,.metadata-snippet-container';
       const text=Array.from(el.querySelectorAll(selector),n=>n.textContent).join(' | ')+(['short','long'].includes(mode)?'':' | '+(el.querySelector('#video-title[aria-label],a[href*="/watch?"][aria-label]')?.getAttribute('aria-label')||''));
@@ -100,7 +100,7 @@ function sortValue(el,mode){
       if(!Number.isFinite(value))value=null;
     }
   }
-  if(entry){entry.sortMode=mode;entry.sortValue=value}
+  if(entry)entry.metrics?.set(mode,value);
   return value;
 }
 const sortCards='ytd-rich-item-renderer,ytd-video-renderer,ytd-compact-video-renderer,ytd-grid-video-renderer,yt-lockup-view-model,ytd-playlist-video-renderer';
@@ -435,11 +435,9 @@ revealBtn.onclick=e=>{
 };
 document.addEventListener('fullscreenchange',updateControls);
 document.addEventListener('yt-navigate-finish',()=>{if(peekUrl!==pageKey())peeking=false});
-const cache=new Map(),dirty=new Set();
-const CACHE_LIMIT=300;
+let cache=new WeakMap();const dirty=new Set();
 let full=true,epoch=0,watched=new WeakMap(),checked=new WeakMap();
 function retain(el,entry){
-  if(cache.size>=CACHE_LIMIT && !cache.has(el))cache.delete(cache.keys().next().value);
   cache.set(el,entry);
 }
 const viewport=new IntersectionObserver(async entries=>{
@@ -454,7 +452,8 @@ const viewport=new IntersectionObserver(async entries=>{
   if(!batch.size)return;
   const values=await chrome.storage.local.get([...new Set([...batch.values()].flatMap(id=>['seen:'+id,'date:'+id]))]);
   if(document.hidden||stamp!==epoch)return;
-  const o=optionsFor(data,pageOf(location.pathname));
+  const o=effectiveOptions(data,pageOf(location.pathname));
+  if(!o.enabled)return;
   for(const [el,id] of batch){
     if(!el.isConnected||info(el).id!==id)continue;
     checked.set(el,id);
@@ -475,8 +474,9 @@ function evaluate(el,o,saveEntry=true){
   if(!entry){
     if(data.hideViews||data.hideDate)markMetadata(el);
     const item=info(el);
-    entry={item,reason:blocked(el,o,item)};
+    entry={item,metrics:new Map()};
     if(saveEntry)retain(el,entry);
+    entry.reason=blocked(el,o,item);
   }
   if(!entry.reason){track(el,entry.item,o);trackExposure(el,entry.item,o)}
   return entry;
@@ -728,7 +728,7 @@ function fitSubscriptions(enabled){
   }
 }
 function applyFilters(reuse=false){
-  if(!reuse){cache.clear();full=true}
+  if(!reuse){cache=new WeakMap();full=true}
   pending=false;
   if(!ready||document.hidden)return;
   if(peekUrl!==pageKey()||data.reveal===false||data.power===false||data.pauseUntil>Date.now())peeking=false;
@@ -736,13 +736,13 @@ function applyFilters(reuse=false){
   clearTimeout(resumeTimer);
   const paused=data.power===false||data.pauseUntil>Date.now();
   if(data.pauseUntil>Date.now())resumeTimer=setTimeout(refresh,Math.min(3600100,data.pauseUntil-Date.now()+30));
-  const o=optionsFor(data,pageOf(location.pathname));
+  const o=effectiveOptions(data,pageOf(location.pathname));
   const active=!paused && !/^\/(feed\/history|playlist|shorts)(\/|$)/.test(location.pathname);
   document.documentElement.toggleAttribute('data-ft-blurpreview',active&&!!(data.blurPreview||o.spoilers.trim()||o.groups.trim()));
   layoutOptions(document.documentElement,active);featureLayout(active);
   if(!o.perChannel&&!o.inRow&&!peeking && !full && active && !unifiedSubs() && !o.duplicates && dirty.size){patchCards(o);return}
   full=false;dirty.clear();
-  for(const el of cache.keys())if(!el.isConnected)cache.delete(el);
+
   const root=document.documentElement;
   root.style.setProperty('--ft-accent',({blue:'#3982ef',green:'#109875',purple:'#9663ee'})[data.accent]||'#f73752');
   root.toggleAttribute('data-ft-menu',!paused && !!data.menu);
@@ -757,11 +757,9 @@ function applyFilters(reuse=false){
     const spoilers=lines(o.spoilers);
     const limit=diversity(o);
     const nodes=document.querySelectorAll(cards);
-    let remaining=nodes.length;
     for(const el of nodes){
-      remaining--;
       if(el.closest(excluded)||el.parentElement.closest(cards)||(unifiedSubs()&&el.closest('[hidden]'))||(!o.showShorts && el.closest(shelves)))continue;
-      const entry=evaluate(el,o,remaining<CACHE_LIMIT);
+      const entry=evaluate(el,o);
       const {item}=entry;
       countCard(el,item.id||item.url?.href||'-');
       let reason=entry.reason;
@@ -778,7 +776,7 @@ function applyFilters(reuse=false){
   for(const el of document.querySelectorAll('[data-ft-shown]'))if(!peeking||!hidden.has(el))el.removeAttribute('data-ft-shown');
   for(const [el,why] of hidden){
     if(peeking){if(el.dataset.ftShown!==ftText(why))el.dataset.ftShown=ftText(why);continue}
-    countHidden(el,why);el.setAttribute('data-ft-hide',why);counts[why]=(counts[why]||0)+1}
+    countHidden(el,why);if(el.getAttribute('data-ft-hide')!==why)el.setAttribute('data-ft-hide',why);counts[why]=(counts[why]||0)+1}
   for(const el of document.querySelectorAll('[data-ft-blur]'))if(!blur.has(el))el.removeAttribute('data-ft-blur');
   for(const el of blur)el.toggleAttribute('data-ft-blur',true);
   fitSubscriptions(active && data.compact!==false && pageOf(location.pathname)==='subs');
@@ -940,7 +938,7 @@ function schedule(all=true){
 }
 function invalidate(){
   epoch++;viewport.disconnect();watched=new WeakMap();checked=new WeakMap();
-  cache.clear();dirty.clear();full=true;
+  cache=new WeakMap();dirty.clear();full=true;
 }
 function refresh(){invalidate();schedule()}
 chrome.runtime.onMessage.addListener((msg,from,reply)=>{
@@ -953,9 +951,9 @@ chrome.storage.onChanged.addListener((changes,area)=>{
   if(['blurTitle','blurChannel','blurPreview','base','home','subs','watch','search'].some(k=>k in changes))revealed.clear();
   if(changes.language){ftLanguage(changes.language.newValue);closeTools();keepButton.remove()}
   let changed=false;
-  const threshold=Math.max(1,optionsFor(data,pageOf(location.pathname)).threshold);
+  const threshold=Math.max(1,effectiveOptions(data,pageOf(location.pathname)).threshold);
   for(const [key,c] of Object.entries(changes)){
-    if(['releaseInfo','lastCheck','resetSnapshot','interfaceMode','hideStatsWhenOff','autoHideEmpty','settingPins','hideContinue','hideSaved','quickOrder','previewChannel','dailyCheck'].includes(key)||key.startsWith('hideHome'))continue;
+    if(['releaseInfo','lastCheck','resetSnapshot','interfaceMode','hideStatsWhenOff','autoHideEmpty','settingPins','hideContinue','hideSaved','quickOrder','previewChannel','dailyCheck','filterPresets','keyboardShortcuts'].includes(key)||key.startsWith('hideHome'))continue;
     if(/^(resume|detail):/.test(key))continue;
     if(key==='ftTotals'||key.startsWith('ftDay:')||key.startsWith('meta:'))continue;
     if(key==='foldYou'||key==='foldSubs')manualGuide.delete(key);
@@ -970,11 +968,15 @@ chrome.storage.onChanged.addListener((changes,area)=>{
     if(data[key]!==c.newValue)changed=true;
     if(c.newValue===undefined)delete data[key];else data[key]=c.newValue;
   }
-  if(changes.channelRules||Object.keys(changes).some(k=>k.startsWith('later:')))scheduleExpiry();if(changed&&!document.hidden)refresh();
+  if(changes.channelRules||changes.filterPauses||Object.keys(changes).some(k=>k.startsWith('later:')))scheduleExpiry();if(changed&&!document.hidden)refresh();
 });
 preferences(false).then(d=>{data=d;scheduleExpiry();ftLanguage(d.language);ready=true;queueChrome();if(!document.hidden)refresh()});
 document.addEventListener('yt-navigate-finish',refresh);
 window.addEventListener('pageshow',refresh);
+document.addEventListener('load',e=>{
+  if(!data.vertical&&!data.base?.vertical&&!data[pageOf(location.pathname)]?.vertical)return;
+  if(e.target?.matches?.('img')){const card=e.target.closest(cards);if(card){cache.delete(card);dirty.add(card);schedule(false)}}
+},true);
 const observer=new MutationObserver(records=>{
   if(document.hidden)return;
   let structural=false;
@@ -995,9 +997,9 @@ const observer=new MutationObserver(records=>{
         if(node.nodeType===1 && (node.matches('ytd-watch-metadata,h1,#title')||node.querySelector('ytd-watch-metadata,h1')))update=true;
         if(node.nodeType!==1||node===toolsBox||node===toast)continue;
         if(node.matches(cards+',ytd-playlist-video-renderer,ytd-rich-grid-row,ytd-rich-section-renderer,ytd-reel-shelf-renderer,ytd-rich-shelf-renderer,ytd-continuation-item-renderer')||node.querySelector(cards)){
-          cache.delete(node);viewport.unobserve(node);
+          cache.delete(node);viewport.unobserve(node);impressionObserver.unobserve(node);
           for(const nested of node.querySelectorAll(cards)){
-            cache.delete(nested);viewport.unobserve(nested);
+            cache.delete(nested);viewport.unobserve(nested);impressionObserver.unobserve(nested);
           }
           update=true;
         }

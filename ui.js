@@ -107,7 +107,7 @@ function initUI(){
   }
   get('reset').onclick=async()=>{
     if(!confirm(ftText('Сбросить фильтры, профили и оформление? История, списки и исключения сохранятся.')))return;
-    const keys=[...Object.keys(defaults),...Object.keys(globals),...Object.keys(pages),'quickOrder','power','pauseUntil','remember','menu'].filter(k=>!['favorites','banned'].includes(k));
+    const keys=[...Object.keys(defaults),...Object.keys(globals),...Object.keys(pages),'quickOrder','power','pauseUntil','remember','menu','filterPauses'].filter(k=>!['favorites','banned'].includes(k));
     const obj={};for(const k of Object.keys(pages))if(data[k]?.channels)obj[k]={...defaults,channels:data[k].channels};
     try{const before=await chrome.storage.local.get(keys);
       await chrome.storage.local.set({resetSnapshot:{at:Date.now(),keys,before}});
@@ -117,7 +117,7 @@ function initUI(){
   get('restoreReset').onclick=async()=>{
     const snapshot=(await chrome.storage.local.get('resetSnapshot')).resetSnapshot;
     if(!snapshot||!confirm(ftText('Восстановить настройки до сброса?')))return;
-    const allowed=new Set([...Object.keys(defaults),...Object.keys(globals),...Object.keys(pages),'quickOrder','power','pauseUntil','remember','menu']);
+    const allowed=new Set([...Object.keys(defaults),...Object.keys(globals),...Object.keys(pages),'quickOrder','power','pauseUntil','remember','menu','filterPauses']);
     const keys=snapshot.keys.filter(k=>allowed.has(k));
     const patch=Object.fromEntries(Object.entries(snapshot.before).filter(([k])=>keys.includes(k)));
     await chrome.storage.local.set(patch);

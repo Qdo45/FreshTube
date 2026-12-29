@@ -13,3 +13,4 @@ FreshTube reads cards and playback progress on www.youtube.com. It stores prefer
 Backups exclude saved-for-later entries, impressions and update preferences. Restoring a backup keeps your current history limits.
 
 Settings reset stores one local recovery snapshot containing settings and profile filters. The snapshot is replaced on the next reset and removed after restoration. It is excluded from exported backups.
+Named filter profiles store filter and layout preferences locally; temporary filter pauses are local and excluded from exported backups. Profile changes do not enable history, statistics or network permissions. Portrait filtering uses existing thumbnail dimensions without network requests.

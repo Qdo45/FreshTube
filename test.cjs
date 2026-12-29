@@ -7,7 +7,7 @@ for(const lang of ftLanguages){
  ftLanguage(lang);init_pages();init_sortModes();
  for(const key of Object.keys(ftStrings))assert.ok(ftText(key));
  assert.equal(validateBackup({app:'FreshTube',version:1,data:{base:{enabled:true},language:lang}}).language,lang);
- assert.equal(statReasons.length,18);
+ assert.equal(statReasons.length,19);
  assert.equal(optionsFor({base:{threshold:90},home:{threshold:50}},'home').threshold,50);
 }
 assert.throws(()=>validateBackup({app:'FreshTube',version:1,data:{base:{},language:'zz'}}));
@@ -64,7 +64,7 @@ const playback={URL,
   document:{querySelector:()=>null,title:'Sample - YouTube'},
   data:{power:true,remember:true,resume:true,collectStats:false},
   chrome:{storage:{local:{get:async()=>({}),set:async patch=>Object.assign(checkpoints,patch)}}},
-  optionsFor:()=>({threshold:90}),pageOf:()=> 'watch'
+  effectiveOptions:()=>({threshold:90}),optionsFor:()=>({threshold:90}),pageOf:()=> 'watch'
 };
 vm.runInNewContext('let playing;\n'+filter.slice(filter.indexOf('async function record('),filter.indexOf('function checkpoint(')),playback);
 (async()=>{
@@ -118,5 +118,6 @@ assert.equal(value.settingPins,'cols,tools');
 assert.equal(value.hideHomeNumbers,true);
 `,{assert,chrome:{i18n:{getUILanguage:()=> 'en-US'}}});
 console.log('Passed new interface localization and settings backup checks.');
+
 
 

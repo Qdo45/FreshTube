@@ -5,7 +5,7 @@ function syncInterface(){
   if(nav.hidden&&panel===4)choose(0);
   const simple=data.interfaceMode==='simple';
   const panes=[...document.querySelectorAll('#panes>details')];
-  const basic=new Set(['sortMode','hideContinue','cols','theme','remember','latest','reset','export']);
+  const basic=new Set(['sortMode','hideContinue','cols','theme','remember','latest','reset','export','presetName','keyboardShortcuts']);
   const categories=get('categories');
   panes.forEach((p,i)=>{
     const allowed=!simple||[...basic].some(id=>p.contains(get(id)));
