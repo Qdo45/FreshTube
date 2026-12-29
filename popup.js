@@ -9,7 +9,7 @@ function render(){
   get('hint').textContent=scope==='base'?ftText('Действуют везде, кроме разделов со своими фильтрами.'):custom?ftText('У этого раздела отдельные настройки.'):ftText('Сейчас действуют общие настройки.');
   for(const key in defaults){
     const el=get(key);
-    if(el.type==='checkbox')el.checked=o[key];else el.value=o[key];
+    if(el.type==='checkbox')el.checked=key==="showShorts"?!o[key]:o[key];else el.value=o[key];
   }
   for(const k of ['menu','remember'])get(k).checked=!!data[k];
   quick();
@@ -36,6 +36,8 @@ async function init(){
   ftLanguage(data.language);
   init_pages();init_sortModes();
   document.documentElement.lang=ftLocale;
+  document.documentElement.dir=ftLocale==='ar'?'rtl':'ltr';
+  if(location.search===''&&location.pathname.endsWith('popup.html')&&innerWidth>810)document.documentElement.classList.add('full');
   ftTranslate(document.body);
   get('language').value=data.language||'auto';
   get('language').onchange=async e=>{
@@ -44,13 +46,13 @@ async function init(){
     location.reload();
   };
   for(const [key,name] of Object.entries(pages))get('scope').add(new Option(name,key));
-  initExtras();initDashboard();initUI();initFinder();render();showUsage();
+  initExtras();initDashboard();initUI();initFinder();initControl();render();showUsage();
   get('scope').onchange=e=>{scope=e.target.value;render()};
   get('custom').onchange=e=>{save(scope,e.target.checked?optionsFor(data,'base'):null);render()};
   for(const key in defaults){
     const el=get(key);
     el.oninput=()=>{
-      const value=el.type==='checkbox'?el.checked:typeof defaults[key]==='number'?Math.max(0,Math.floor(Number(el.value)||0)):el.value;
+      const value=el.type==='checkbox'?(key==='showShorts'?!el.checked:el.checked):typeof defaults[key]==='number'?Math.max(0,Math.floor(Number(el.value)||0)):el.value;
       save(scope,{...optionsFor(data,scope),[key]:value});
     };
     if(el.type==='number')el.onchange=()=>{el.value=optionsFor(data,scope)[key]};
@@ -58,8 +60,8 @@ async function init(){
   for(const k of ['menu','remember'])get(k).onchange=e=>save(k,e.target.checked);
   get('clear').onclick=async()=>{
     if(!confirm(ftText('Удалить историю FreshTube на этом устройстве? История YouTube сохранится.')))return;
-    const keys=(await storageKeys()).filter(k=>k.startsWith('seen:'));
-    await chrome.storage.local.remove(keys);
+    const keys=(await storageKeys()).filter(k=>/^(seen|resume|date):/.test(k));
+    await chrome.storage.local.remove([...keys,'knownChannels']);
     data=await preferences();
     render();showUsage();setTimeout(stats,350);
   };
@@ -73,6 +75,7 @@ async function init(){
         if(c.newValue===undefined)delete data[key];else data[key]=c.newValue;
         queueDashboard();continue;
       }
+      if(/^(resume|detail):/.test(key))continue;
       if(key.startsWith('seen:')){if(!c.oldValue||!c.newValue)debounceUsage();continue}
       if(JSON.stringify(data[key])===JSON.stringify(c.newValue))continue;
       if(c.newValue===undefined)delete data[key];else data[key]=c.newValue;
@@ -84,7 +87,7 @@ async function init(){
 init();
 
 async function showUsage(){
-  const keys=(await storageKeys()).filter(k=>k.startsWith('seen:'));
+  const keys=(await storageKeys()).filter(k=>/^(seen|resume|date):/.test(k));
   get('historyCount').textContent=keys.length.toLocaleString(ftLocale);
   const label=ftText('Видео в истории: ')+keys.length;
   get('size').textContent=label;

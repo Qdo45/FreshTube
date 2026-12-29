@@ -1,4 +1,4 @@
-const defaults = {duplicates:false,replays:false,spoilers:'',enabled:true,threshold:90,showShorts:false,live:false,upcoming:false,mix:false,lists:false,posts:false,channels:'',words:''};
+const defaults = {groups:'',"minTime": 0, "maxTime": 0, "ageDays": 0, "minViews": 0, "maxViews": 0, "noViews": false, "members": false, "unavailable": false, "premieres": false, "scheduled": false, "perChannel": 0, "inRow": 0, "spareFavorites": false, "expire": 0, "spoilerEnd": "", "knownOnly": false,duplicates:false,replays:false,spoilers:'',enabled:true,threshold:90,showShorts:false,live:false,upcoming:false,mix:false,lists:false,posts:false,channels:'',words:''};
 const pages = {};
 function init_pages(){Object.assign(pages,{base:ftText('Все страницы'),home:ftText('Главная'),search:ftText('Поиск'),watch:ftText('Рекомендации'),subs:ftText('Подписки')})}
 init_pages();
@@ -18,10 +18,10 @@ async function storageKeys(){
   return local.getKeys?local.getKeys():Object.keys(await local.get(null));
 }
 async function preferences(includeMeta=true){
-  const keys=(await storageKeys()).filter(k=>!k.startsWith('seen:')&&(includeMeta||(k!=='ftTotals'&&!k.startsWith('ftDay:')&&!k.startsWith('meta:'))));
-  return chrome.storage.local.get(keys);
+  const keys=(await storageKeys()).filter(k=>!k.startsWith('seen:')&&!k.startsWith('resume:')&&!k.startsWith('detail:')&&(includeMeta||(k!=='ftTotals'&&!k.startsWith('ftDay:')&&!k.startsWith('meta:'))));
+  return normalizeStats(await chrome.storage.local.get(keys));
 }
-const statReasons=['Просмотренные','Shorts','Дубликаты','Скрыты вручную','Каналы','Публикации','Стоп-слова','Миксы','Плейлисты','Премьеры','Эфиры','Записи эфиров'];
+const statReasons=['Просмотренные','Shorts','Дубликаты','Скрыты вручную','Каналы','Публикации','Стоп-слова','Миксы','Плейлисты','Премьеры','Эфиры','Записи эфиров',"duration", "age", "views", "members", "unavailable", "diversity"];
 function localDay(d=new Date()){
   return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
 }
@@ -46,8 +46,24 @@ init_sortModes();
 const dailySections=['home','subs','search','watch','base'];
 function dayRecord(){return [...zeroStats(),0,0,0,0,0,0,0,0]}
 function validDay(row){
-  return Array.isArray(row)&&row.length===20&&row.every(n=>Number.isSafeInteger(n)&&n>=0&&n<1e12);
+  return Array.isArray(row)&&row.length===26&&row.every(n=>Number.isSafeInteger(n)&&n>=0&&n<1e12);
 }
 function sendMetric(extra){
   chrome.runtime.sendMessage?.({type:'ft-add',row:zeroStats(),...extra})?.catch(()=>{});
+}
+
+function normalizeStats(x){
+  const grow=row=>Array.isArray(row)&&row.length===12?[...row,0,0,0,0,0,0]:row;
+  if(x.ftTotals?.days){
+    x.ftTotals.all=grow(x.ftTotals.all);
+    for(const k of Object.keys(x.ftTotals.days))x.ftTotals.days[k]=grow(x.ftTotals.days[k]);
+  }
+  for(const k of Object.keys(x))if(k.startsWith('ftDay:')&&Array.isArray(x[k])&&x[k].length===20)x[k]=[...grow(x[k].slice(0,12)),...x[k].slice(12)];
+  return x;
+}
+function rebuild(x){
+  const all=zeroStats();
+  for(const [k,row] of Object.entries(x))if(k.startsWith('ftDay:')&&validDay(row))all.forEach((_,i)=>all[i]+=row[i]);
+  for(const row of Object.values(x.ftTotals?.days||{}))all.forEach((_,i)=>all[i]+=row[i]);
+  return all;
 }

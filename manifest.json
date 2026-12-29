@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "FreshTube",
-  "version": "3.3.0",
+  "version": "4.0.0",
+  "optional_host_permissions":["https://api.github.com/*"],
   "permissions": [
     "storage"
   ],
@@ -22,6 +23,7 @@
       "js": [
         "languages.js",
         "shared.js",
+        "rules.js",
         "filter.js"
       ],
       "css": [
@@ -39,5 +41,5 @@
     "128": "icon128.png"
   },
   "options_page": "settings.html",
-  "description": "Filter watched videos, Shorts and unwanted channels on YouTube. Customize each feed in seven languages."
+  "description": "Filter watched videos, Shorts and unwanted channels on YouTube. Customize each feed with multilingual controls."
 }

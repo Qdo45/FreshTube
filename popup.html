@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FreshTube</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="dashboard.css">
-<body><header><img src="icon48.png" width="30" height="30" alt=""><strong>Fresh<b>Tube</b></strong><div id="finder"><input type="search" id="findSetting" placeholder="Поиск настроек" aria-label="Поиск настроек" autocomplete="off" aria-controls="hits"><div id="hits" hidden></div></div><select id="language" aria-label="Язык" title="Язык"><option value="auto">Auto</option><option value="ru">Русский</option><option value="en">English</option><option value="uk">Українська</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português (BR)</option></select><span id="status"></span><button id="expand" title="Открыть в отдельной вкладке" aria-label="Открыть в отдельной вкладке">↗</button></header>
+<body><header><img src="icon48.png" width="30" height="30" alt=""><strong>Fresh<b>Tube</b></strong><div id="finder"><input type="search" id="findSetting" placeholder="Поиск настроек" aria-label="Поиск настроек" autocomplete="off" aria-controls="hits"><div id="hits" hidden></div></div><select id="language" aria-label="Язык" title="Язык"><option value="auto">Auto</option><option value="ru">Русский</option><option value="en">English</option><option value="uk">Українська</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português (BR)</option><option value="it">Italiano</option><option value="pl">Polski</option><option value="tr">Türkçe</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option><option value="nl">Nederlands</option><option value="cs">Čeština</option><option value="vi">Tiếng Việt</option><option value="ar">العربية</option></select><span id="status"></span><button id="expand" title="Открыть в отдельной вкладке" aria-label="Открыть в отдельной вкладке">↗</button></header>
 <div id="layout"><nav><button data-tab="0">Главная</button><button data-tab="1">Фильтры</button><button data-tab="2">Избранное</button><button data-tab="3">Блокировки</button><button data-tab="4">Статистика</button><button data-tab="5">Настройки</button></nav>
 <main>
 <section>
@@ -9,14 +9,14 @@
 <div class="box"><label>Скрывать просмотренные<input type="checkbox" id="quickSeen"></label><label>Скрывать Shorts<input type="checkbox" id="quickShorts"></label><label>Скрывать прямые эфиры<input type="checkbox" id="quickLive"></label></div>
 </div><div><h2>Быстрый доступ</h2><p>Перейти к настройкам</p><div id="shortcuts" class="box"><button data-jump="sort_subs">Сортировка подписок</button><button data-jump="tools">Кнопки на превью</button><button data-jump="foldYou">Боковое меню</button></div></div></div><label>Пауза<select id="pause"><option value="0">Фильтры активны</option><option value="5">5 минут</option><option value="15">15 минут</option><option value="60">60 минут</option></select></label>
 <p id="pauseText"></p>
-<p id="connection"></p></section>
+<div class="row"><button id="snooze">Быстрая пауза</button><button id="resumeList">Продолжить просмотр</button><a id="latest" target="_blank" rel="noopener" href="https://github.com/Qdo45/FreshTube/releases/latest">Проверить обновления</a></div><div id="continueList" hidden></div><p id="connection"></p></section>
 <section hidden><h2>Фильтры</h2><label>Настройки для<select id="scope"></select></label>
 <label id="customRow" hidden>Свои фильтры для раздела<input type="checkbox" id="custom"></label>
 <p id="hint"></p>
 <fieldset id="rules">
 <label>Скрывать просмотренные<input type="checkbox" id="enabled"></label>
 <label>Порог просмотра<select id="threshold"><option value="0">Любая часть</option><option value="50">50%</option><option value="75">75%</option><option value="90">90%</option><option value="95">95%</option><option value="100">100%</option></select></label>
-<label>Показывать Shorts<input type="checkbox" id="showShorts"></label>
+<label>Скрывать Shorts<input type="checkbox" id="showShorts"></label>
 <details open><summary>Скрывать в ленте</summary>
 <label>Повторяющиеся видео<input type="checkbox" id="duplicates"></label>
 <label>Записи трансляций<input type="checkbox" id="replays"></label>
@@ -30,9 +30,24 @@
 <label for="channels">Название канала или @имя</label><textarea rows="3" id="channels"></textarea>
 <label for="words">Слова или фразы из заголовка</label><textarea rows="3" id="words"></textarea>
 <label for="spoilers">Размывать превью по словам в заголовке</label><textarea rows="2" id="spoilers"></textarea><p>По одной записи на строку. Канал проверяется по полному совпадению, заголовок — по части текста. Регистр не важен.</p></details>
-</fieldset>
+<details><summary>Группы спойлеров</summary><textarea id="groups" placeholder="Series | 2027-01-31 | Finale, Episode 8"></textarea></details><details><summary>Дополнительно</summary><label>От, мин<input type="number" id="minTime" min="0"></label>
+<label>До, мин<input type="number" id="maxTime" min="0"></label>
+<label>Не старше, дней<input type="number" id="ageDays" min="0"></label>
+<label>Минимум просмотров<input type="number" id="minViews" min="0"></label>
+<label>Максимум просмотров<input type="number" id="maxViews" min="0"></label>
+<label>Без просмотров<input type="checkbox" id="noViews"></label>
+<label>Для спонсоров<input type="checkbox" id="members"></label>
+<label>Недоступные видео<input type="checkbox" id="unavailable"></label>
+<label>Только премьеры<input type="checkbox" id="premieres"></label>
+<label>Только будущие эфиры<input type="checkbox" id="scheduled"></label>
+<label>От канала на 20 карточек<input type="number" id="perChannel" min="0"></label>
+<label>Подряд от канала<input type="number" id="inRow" min="0"></label>
+<label>Не ограничивать избранное<input type="checkbox" id="spareFavorites"></label>
+<label>Возвращать через, дней<select id="expire"><option value="0">—</option><option value="30">30</option><option value="90">90</option><option value="180">180</option><option value="365">365</option></select></label>
+<label>Антиспойлер до<input type="date" id="spoilerEnd"></label>
+<label>Знакомые каналы<input type="checkbox" id="knownOnly"></label></details></fieldset>
 </section>
-<section hidden><h2>Избранное</h2><p>Каналы проходят обычные фильтры. Исключения для роликов отменяют только скрытие по просмотру.</p><div id="listFav"></div></section>
+<section hidden><h2>Избранное</h2><p>Каналы проходят обычные фильтры. Исключения для роликов отменяют только скрытие по просмотру.</p><details><summary>Правила каналов</summary><input id="authorRule" placeholder="Название канала или @имя" maxlength="160"><select id="ruleMode"><option value="ban">Заблокировать канал</option><option value="always">Всегда показывать</option><option value="day">Только за сутки</option><option value="offline">Без эфиров</option><option value="repeat">Разрешить повторы</option><option value="long">От 30 минут</option></select><label>Дней<select id="ruleDays"><option value="0">Без срока</option><option>1</option><option>7</option><option>30</option></select></label><button id="applyRule">Добавить</button><div id="ruleRows"></div></details><div id="listFav"></div></section>
 <section hidden><h2>Блокировки</h2><p>Здесь собраны общие блокировки и ручные отметки. Каналы для отдельных разделов задаются в фильтрах.</p><div id="listBan"></div></section>
 <section id="dashboard" hidden>
 <div class="dashhead"><h2>Статистика</h2><button id="enlarge" title="Открыть статистику в новой вкладке">На весь экран ↗</button><button id="csv">↓ CSV</button></div>
@@ -47,7 +62,7 @@
 <p id="coverage"></p>
 <div class="tile"><h3>Данные на устройстве</h3><div id="usage"></div><p id="statSize"></p>
 <label>Собирать статистику<input type="checkbox" id="collectStats"></label>
-<details><summary>Как считаются показатели</summary><p>Одна карточка учитывается один раз за открытие страницы. Подборка Shorts считается одной карточкой. Доля скрытых рассчитывается по обработанным карточкам с момента обновления. В разделе рекомендаций учитываются страницы просмотра.</p>
+<details><summary>Подробности</summary><div id="insights"></div></details><details><summary>Как считаются показатели</summary><p>Одна карточка учитывается один раз за открытие страницы. Подборка Shorts считается одной карточкой. Доля скрытых рассчитывается по обработанным карточкам с момента обновления. В разделе рекомендаций учитываются страницы просмотра.</p>
 <p>Просмотр засчитывается при достижении 90% обычного видео, включая перемотку, один раз за открытие. Блокировки — добавления каналов в общий чёрный список. Повторные визиты и добавления учитываются заново.</p>
 <p>Дни считаются по местному времени. Сравнение идёт с предыдущим периодом такой же длины. Для старых версий доступна только сохранённая разбивка. CSV содержит числовые показатели без названий роликов.</p></details>
 <button id="clearTotals">Обнулить статистику</button></div>
@@ -61,12 +76,28 @@
 <label>Единая лента подписок<input type="checkbox" id="unifiedSubs"></label><label>Подписки<select id="sort_subs"></select></label>
 <label>Рекомендации<select id="sort_watch"></select></label>
 <p>В единой ленте «Автоматически» означает сначала новые, без повторов и разделителей. Эфиры наверху, видео без даты в конце. При отключении действует общая сортировка.</p><p>Сортируются загруженные видео внутри каждой ленты. Даты и просмотры берутся из подписей YouTube. Карточки без данных остаются на своих местах. Очередь плеера не меняется.</p></details>
-<details><summary>Внешний вид</summary>
+<details><summary>Быстрые кнопки</summary><div id="quickConfig"></div></details><details><summary>Сетка</summary><label>Карточек в строке<select id="cols"><option value="0">—</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label>
+<label>Интервал, px<select id="space"><option value="0">—</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option><option value="24">24</option></select></label>
+<label>Скругление, px<select id="rounding"><option value="0">—</option><option value="1">1</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option><option value="20">20</option></select></label>
+<label>Размер текста, px<select id="fontSize"><option value="0">—</option><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option></select></label>
+<label>Строк заголовка<select id="titleLines"><option value="0">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+<label>Скрыть аватарки<input type="checkbox" id="hideAvatar"></label>
+<label>Скрыть просмотры<input type="checkbox" id="hideViews"></label>
+<label>Скрыть дату<input type="checkbox" id="hideDate"></label>
+<label>Размывать заголовок<input type="checkbox" id="blurTitle"></label>
+<label>Размывать канал<input type="checkbox" id="blurChannel"></label>
+</details><details><summary>Внешний вид</summary>
 <label>Тема<select id="theme"><option value="auto">Как на YouTube</option><option value="dark">Тёмная</option><option value="light">Светлая</option></select></label>
 
 <label>Акцент<select id="accent"><option value="red">Красный</option><option value="blue">Синий</option><option value="green">Мятный</option><option value="purple">Фиолетовый</option></select></label>
 <label>Счётчик на иконке<input type="checkbox" id="badge"></label><label>Показать скрытые рядом с поиском<input type="checkbox" id="reveal"></label></details>
-<details><summary>Кнопки на превью</summary>
+<details><summary>Кнопки на превью</summary><label>Кнопки, px<select id="toolSize"><option value="0">—</option><option value="24">24</option><option value="28">28</option><option value="32">32</option><option value="36">36</option><option value="40">40</option></select></label>
+<label>Непрозрачность, %<select id="alpha"><option value="0">—</option><option value="40">40</option><option value="60">60</option><option value="80">80</option><option value="100">100</option></select></label>
+<label>Задержка появления, мс<select id="delayIn"><option value="0">—</option><option value="100">100</option><option value="250">250</option><option value="500">500</option></select></label>
+<label>Задержка скрытия, мс<select id="delayOut"><option value="0">—</option><option value="100">100</option><option value="250">250</option><option value="500">500</option></select></label>
+<label>Действия по правому клику<input type="checkbox" id="rightClick"></label>
+<label>Постоянные кнопки<input type="checkbox" id="persistTools"></label>
+
 <label>Показывать при наведении<input type="checkbox" id="tools"></label>
 <label>Положение<select id="position"><option value="tl">Слева сверху</option><option value="tr">Справа сверху</option><option value="bl">Слева снизу</option><option value="br">Справа снизу</option></select></label>
 <label>Уже смотрел<input type="checkbox" id="btnMark"></label><label>Больше не показывать<input type="checkbox" id="btnHide"></label><label>Заблокировать канал<input type="checkbox" id="btnBan"></label><label>Не скрывать после просмотра<input type="checkbox" id="btnKeep"></label></details>
@@ -79,7 +110,10 @@
 <label>Свернуть «Подписки» при загрузке<input type="checkbox" id="foldSubs"></label>
 <p>Стрелка раскрывает список до перезагрузки страницы.</p>
 <label>Убрать Shorts из бокового меню<input type="checkbox" id="menu"></label>
-</details><details><summary>История просмотров</summary><label>Запоминать просмотр на устройстве<input type="checkbox" id="remember"></label>
+</details><details><summary>История просмотров</summary><label>Хранить статистику, дней<select id="retention"><option value="0">—</option><option value="30">30</option><option value="90">90</option><option value="180">180</option><option value="365">365</option></select></label>
+<label>Сохранять названия и позиции<input type="checkbox" id="resume"></label>
+<label>Подробная статистика на устройстве<input type="checkbox" id="detailsStats"></label>
+<output id="capacity"></output><label>Запоминать просмотр на устройстве<input type="checkbox" id="remember"></label>
 <p>Для обычных видео сохраняются ID и самый дальний момент просмотра в процентах. Перемотка учитывается. При отключении записи история перестаёт применяться.</p>
 <footer><small id="size"></small><button id="clear">Очистить историю</button></footer></details>
 <details id="transfer"><summary>Резервная копия</summary>
@@ -92,5 +126,5 @@
 
 <button id="reset">Сбросить настройки без удаления истории</button></details></div></div>
 </section>
-<footer><small id="state" role="status">Изменения сохраняются сразу</small><small>3.3.0</small></footer>
-</main></div><script src="languages.js"></script><script src="shared.js"></script><script src="extras.js"></script><script src="ui.js"></script><script src="dashboard.js"></script><script src="finder.js"></script><script src="popup.js"></script></body></html>
+<footer><small id="state" role="status">Изменения сохраняются сразу</small><small>4.0.0</small></footer>
+</main></div><script src="languages.js"></script><script src="shared.js"></script><script src="extras.js"></script><script src="ui.js"></script><script src="dashboard.js"></script><script src="finder.js"></script><script src="control.js"></script><script src="popup.js"></script></body></html>

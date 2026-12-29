@@ -10,7 +10,14 @@ let knownCards=new WeakMap();
 function countCard(el,identity){
   if(data.collectStats===false||peeking)return;
   const prior=knownCards.get(el);
-  if(prior!==identity){knownCards.set(el,identity);if(prior!=='-')processed++}
+  if(prior!==identity){
+    if(data.detailsStats&&prior!=='-'&&identity!=='-'){
+      if(identity==='-'||!identity)return;
+      if(recentIds.has(identity))detail('activity','repeat');
+      else if(!data['date:'+identity])detail('activity','new');
+      recentIds.add(identity);if(recentIds.size>5000)recentIds.delete(recentIds.keys().next().value);
+    }
+    knownCards.set(el,identity);if(prior!=='-')processed++}
 }
 function countHidden(el,why){
   if(data.collectStats===false)return;
@@ -22,9 +29,11 @@ function countHidden(el,why){
   if(!knownCards.has(el))countCard(el,stable);
   counted.set(el,stable);
   statDelta[index]++;
+  if(data.detailsStats){const item=cache.get(el)?.item;if(item?.channel)detail('channel',item.channel);if(index===6&&item)for(const w of ruleLines(optionsFor(data,pageOf(location.pathname)).words))if(item.title.toLowerCase().includes(w))detail('word',w)}
 }
 function flushStats(){
   if(!processed&&!statDelta.some(Boolean))return;
+  if(data.detailsStats&&data.collectStats!==false){if(processed)details["hour:"+new Date().getHours()+":00"]=processed;chrome.runtime.sendMessage({type:'detail',values:details}).catch(()=>{});details={}}
   const row=statDelta;statDelta=zeroStats();
   sendMetric({row,processed,page:pageOf(location.pathname)});processed=0;
 }
@@ -36,6 +45,9 @@ function metric(text,mode){
     return match?match[1].split(':').reduce((n,x)=>n*60+Number(x),0):null;
   }
   if(mode==='popular'){
+    text=text.replace(/([\d.,]+)\s*(万|萬|만|億|亿|억)\s*(?:回|次|회)/g,(_,n,u)=>String(parseFloat(n)*('万萬만'.includes(u)?1e4:1e8))+' views')
+      .replace(/visualizzazioni|wyświetleń|görüntüleme|weergaven|zhlédnutí|lượt xem|مشاهدة|penayangan|बार देखा गया|回視聴|次观看|次觀看|회/g,' views')
+      .replace(/(?:tys\.?|bin|rb|nghìn|tis\.?)\s*views/g,'k views');
     text=text.replace(/(?:tsd\.?|тис\.?|mil) (?=aufrufe|перегляд|visualiza|vistas)/g,'k ')
       .replace(/(?:mio\.?|mi|miо) (?=aufrufe|visualiza|vistas)/g,'m ')
       .replace(/(?:mrd\.?|bi) (?=aufrufe|visualiza)/g,'b ');
@@ -48,7 +60,10 @@ function metric(text,mode){
   }
   text=text.replace(/[\u200b-\u200f\u2060\ufeff]/g,'').replace(/\s+/gu,' ');
   if(/только что|just now/.test(text))return 0;
-  if(/вчера|yesterday|gestern|hier\b|ayer|ontem|вчора/.test(text))return 86400;
+  if(/\bavant-hier\b/.test(text))return 172800;
+  if(/вчера|yesterday|gestern|\bhier\b|ayer|ontem|вчора/.test(text))return 86400;
+  const other=text.match(/(?:قبل |před )?(\d+)\s*(日|天|일|giorni?|dni|dzień|gün|dagen|dag|hari|dny|dní|ngày|أيام|दिन|時間|小时|小時|시간|ore|godzin|saat|uur|jam|hodin|giờ|ساعات|घंटे)\s*(?:前|전|fa|temu|önce|geleden|lalu|trước|पहले|$)/u);
+  if(other)return +other[1]*(/^(日|天|일|giorn|dni|dzień|gün|dagen|dag|hari|dny|dní|ngày|أيام|दिन)/.test(other[2])?86400:3600);
   const relative=text.match(/(?:vor|hace|il y a|há)\s+(\d+|ein(?:em|er)?|una?|uma?)\s+([\p{L}]+)/u)
     ||text.match(/(\d+|um|uma)\s+([\p{L}]+)\.?\s+(?:тому|atrás)/u);
   if(relative){
@@ -62,7 +77,7 @@ function metric(text,mode){
   const amount=match[1] && !/^a/.test(match[1])?Number(match[1]):1;
   return amount*(/^(с|s)/.test(unit)?1:/^(мин|min)/.test(unit)?60:/^(ч|h)/.test(unit)?3600:/^(д|d)/.test(unit)?86400:/^(нед|w)/.test(unit)?604800:/^(мес|mon)/.test(unit)?2592000:31536000);
 }
-const collator=new Intl.Collator('ru',{numeric:true,sensitivity:'base'});
+const collator=new Intl.Collator(document.documentElement.lang||undefined,{numeric:true,sensitivity:'base'});
 function sortValue(el,mode){
   const entry=cache.get(el);
   if(entry?.sortMode===mode)return entry.sortValue;
@@ -436,14 +451,14 @@ const viewport=new IntersectionObserver(async entries=>{
     if(id && checked.get(el)!==id)batch.set(el,id);
   }
   if(!batch.size)return;
-  const values=await chrome.storage.local.get([...new Set([...batch.values()].map(id=>'seen:'+id))]);
+  const values=await chrome.storage.local.get([...new Set([...batch.values()].flatMap(id=>['seen:'+id,'date:'+id]))]);
   if(document.hidden||stamp!==epoch)return;
   const o=optionsFor(data,pageOf(location.pathname));
   for(const [el,id] of batch){
     if(!el.isConnected||info(el).id!==id)continue;
     checked.set(el,id);
     const value=values['seen:'+id]||0;
-    if(value>0 && value>=o.threshold){
+    if(value>0 && value>=o.threshold && !(o.expire&&values['date:'+id]&&Date.now()-values['date:'+id]>86400000*o.expire)){
       watched.set(el,id);cache.delete(el);dirty.add(el);
     }
   }
@@ -473,7 +488,7 @@ function patchCards(o){
     if(old && --counts[old]<=0)delete counts[old];
     if(reason){countHidden(el,reason);el.setAttribute('data-ft-hide',reason);counts[reason]=(counts[reason]||0)+1}
     else el.removeAttribute('data-ft-hide');
-    el.toggleAttribute('data-ft-blur',!reason && spoilers.some(w=>item.title.toLowerCase().includes(w)));
+    el.toggleAttribute('data-ft-blur',!reason && spoilerMatch(item,o));
     if(reason&&el===current)closeTools();
   }
   total=Object.values(counts).reduce((a,b)=>a+b,0);updateControls();
@@ -495,31 +510,37 @@ function info(el){
   const channel=Array.from(namesSet).find(n=>n.startsWith('@'))||Array.from(namesSet)[0];
   return {id,url,title,namesSet,channel};
 }
-function matchesChannel(list,info){return list && lines(list).some(n=>info.namesSet.has(n))}
+function matchesChannel(list,info){return list && [...info.namesSet].some(n=>ruleLines(list).has(n))}
 function blocked(el,o,item=info(el)){
   const {id,url,title}=item;
   if(id && data['hide:'+id])return 'Скрыты вручную';
-  if(matchesChannel(data.favorites,item))return false;
+  const rule=channelRule(item);
+  if(rule==='ban')return 'Каналы';
   if(matchesChannel(data.banned,item)||matchesChannel(o.channels,item))return 'Каналы';
   const post=el.matches(posts)||el.querySelector(posts);
   if(post && o.posts)return 'Публикации';
   if(!o.showShorts && (url?.pathname.startsWith('/shorts/')||el.matches('ytd-reel-item-renderer,ytm-shorts-lockup-view-model,ytm-shorts-lockup-view-model-v2')))return "Shorts";
   if(o.words && lines(o.words).some(w=>title.toLowerCase().includes(w)))return "Стоп-слова";
-  if(post)return false;
+  if(post||rule==='always')return false;
+  if(o.knownOnly&&item.channel&&data.knownChannels?.includes(item.channel))return 'Каналы';
+  const extra=advancedReason(el,o,item,rule);
+  if(extra)return extra;
   const list=url?.searchParams.get('list')||'';
   const mix=/^RD/.test(list)||el.matches('ytd-radio-renderer,ytd-compact-radio-renderer')||/^(микс|mix)\s*[-–—:]/i.test(title);
   if(mix)return o.mix && "Миксы";
   if(url?.pathname==='/playlist'||el.localName.includes('playlist')||el.querySelector('a[href^="/playlist?"],yt-collection-thumbnail-view-model'))return o.lists && "Плейлисты";
-  if(o.enabled && !(id && data['keep:'+id])){
+  if(rule!=='repeat' && !matchesChannel(data.favorites,item) && o.enabled && !(id && data['keep:'+id])){
     let progress=id && data["mark:"+id]?100:data.remember && id ? (watched.get(el)===id?100:data['seen:'+id]||0) : 0;
     for(const bar of el.querySelectorAll(bars))if(bar.style.width.endsWith('%'))progress=Math.max(progress,parseFloat(bar.style.width));
+    if(data.remember&&o.expire&&id&&!data['mark:'+id]&&data['date:'+id]&&Date.now()-data['date:'+id]>86400000*o.expire)return false;
     if(progress>0 && progress>=o.threshold)return "Просмотренные";
   }
-  if(!(o.replays||o.live||o.upcoming))return false;
+  if(!(o.replays||o.live||o.upcoming||o.premieres||o.scheduled||rule==="offline"))return false;
   const meta=Array.from(el.querySelectorAll('#metadata-line,#metadata-line span,.yt-content-metadata-view-model__metadata-row,.ytContentMetadataViewModelMetadataRow,yt-badge-shape,ytd-badge-supported-renderer,ytd-thumbnail-overlay-time-status-renderer,#upcoming-event-text,yt-thumbnail-badge-view-model,yt-formatted-string#published-time-text'),n=>n.textContent+' '+(n.getAttribute('aria-label')||'')).join(' | ').replace(/\s+/g,' ');
-  const upcoming=el.querySelector('[overlay-style="UPCOMING"],ytd-toggle-button-renderer #notification-button')||/запланирован|премьера (?:состоится|через|в |сегодня|завтра)|напомнить|scheduled for|premieres |notify me|upcoming/i.test(meta);
-  if(upcoming)return o.upcoming && "Премьеры";
-  if(el.querySelector('[overlay-style="LIVE"],.badge-style-type-live-now,.yt-badge-shape--thumbnail-live')||/в ефірі|en directo|en direct\b|ao vivo|в эфире|сейчас смотрят|прямой эфир|\blive\b| watching\b/i.test(meta.replace(/streamed live/ig,'')))return o.live && "Эфиры";
+  const upcoming=el.querySelector('[overlay-style="UPCOMING"],ytd-toggle-button-renderer #notification-button')||/запланирован|премьера (?:состоится|через|в |сегодня|завтра)|напомнить|заплановано|прем’єра|estreno|première prévue|premiere am|estreia|scheduled for|premieres |notify me|upcoming/i.test(meta);
+  if(upcoming)return (o.upcoming||(/premi|прем|estreno|estreia/i.test(meta)?o.premieres:o.scheduled)) && "Премьеры";
+  if(/diffusé en direct|emitido en directo|transmitido ao vivo|gestreamt|трансляція завершилася/i.test(meta))return o.replays && 'Записи эфиров';
+  if(el.querySelector('[overlay-style="LIVE"],.badge-style-type-live-now,.yt-badge-shape--thumbnail-live')||/в ефірі|en directo|en direct\b|ao vivo|в эфире|сейчас смотрят|прямой эфир|\blive\b| watching\b/i.test(meta.replace(/streamed live/ig,'')))return (o.live||rule==="offline") && "Эфиры";
 
   if(o.replays && /streamed (?:live )?|трансляция (?:закончилась|завершилась|состоялась|шла)|запись (?:эфира|трансляции)|эфир состоялся|была трансляция/i.test(meta))return 'Записи эфиров';
   return false;
@@ -705,7 +726,8 @@ function applyFilters(reuse=false){
   if(data.pauseUntil>Date.now())resumeTimer=setTimeout(refresh,Math.min(3600100,data.pauseUntil-Date.now()+30));
   const o=optionsFor(data,pageOf(location.pathname));
   const active=!paused && !/^\/(feed\/history|playlist|shorts)(\/|$)/.test(location.pathname);
-  if(!peeking && !full && active && !unifiedSubs() && !o.duplicates && dirty.size){patchCards(o);return}
+  layoutOptions(document.documentElement,active);
+  if(!o.perChannel&&!o.inRow&&!peeking && !full && active && !unifiedSubs() && !o.duplicates && dirty.size){patchCards(o);return}
   full=false;dirty.clear();
   for(const el of cache.keys())if(!el.isConnected)cache.delete(el);
   const root=document.documentElement;
@@ -720,6 +742,7 @@ function applyFilters(reuse=false){
       if(!shelf.closest(excluded))hidden.set(shelf.closest('ytd-rich-section-renderer')||shelf,'Shorts');
     }
     const spoilers=lines(o.spoilers);
+    const limit=diversity(o);
     const nodes=document.querySelectorAll(cards);
     let remaining=nodes.length;
     for(const el of nodes){
@@ -733,14 +756,15 @@ function applyFilters(reuse=false){
         if(ids.has(item.id) && (unifiedSubs() || (o.duplicates&&!matchesChannel(data.favorites,item))))reason='Дубликаты';
         ids.add(item.id);
       }
+      if(!reason&&item.id&&limit(item))reason="diversity";
       if(reason)hidden.set(el,reason);
-      else if(spoilers.some(w=>item.title.toLowerCase().includes(w)))blur.add(el);
+      else if(spoilerMatch(item,o))blur.add(el);
     }
   }
   for(const el of document.querySelectorAll('[data-ft-hide]'))if(peeking||!hidden.has(el))el.removeAttribute('data-ft-hide');
   for(const el of document.querySelectorAll('[data-ft-shown]'))if(!peeking||!hidden.has(el))el.removeAttribute('data-ft-shown');
   for(const [el,why] of hidden){
-    if(peeking){if(el.dataset.ftShown!==why)el.dataset.ftShown=why;continue}
+    if(peeking){if(el.dataset.ftShown!==ftText(why))el.dataset.ftShown=ftText(why);continue}
     countHidden(el,why);el.setAttribute('data-ft-hide',why);counts[why]=(counts[why]||0)+1}
   for(const el of document.querySelectorAll('[data-ft-blur]'))if(!blur.has(el))el.removeAttribute('data-ft-blur');
   for(const el of blur)el.toggleAttribute('data-ft-blur',true);
@@ -754,7 +778,7 @@ function applyFilters(reuse=false){
     pin.title=pinned?ftText('Снять исключение для ролика'):ftText('Не скрывать после просмотра');
     pin.setAttribute('aria-label',pin.title);
   }
-  if(active)fill();else stopFill();
+  syncPermanent(active);if(active)fill();else stopFill();
 }
 const toolsBox=document.createElement('div'),toast=document.createElement('div');
 toolsBox.id='ft-tools';toast.id='ft-toast';
@@ -824,7 +848,7 @@ function showTools(el){
     const channelAction=typeof value==='function';
     const meta='meta:'+key+(channelAction?':'+channel:'');
     const b=document.createElement('button');
-    b.type='button';b.title=title;b.setAttribute('aria-label',title);
+    b.dataset.action=icon;b.type='button';b.title=title;b.setAttribute('aria-label',title);
     b.setAttribute('aria-pressed',String(channelAction?lines(data[key]||'').includes(channel):!!data[key]));
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('viewBox','0 0 24 24');
@@ -858,7 +882,7 @@ function showTools(el){
   add('btnMark',ftText('Уже смотрел'),'mark:'+id,true);
   add('btnHide',ftText('Больше не показывать'),'hide:'+id,true);
   if(channel){
-    const append=old=>lines(old||'').includes(channel)?old:[old,channel].filter(Boolean).join('\n');
+    const append=old=>ruleLines(data.favorites).has(channel)||lines(old||'').includes(channel)?old:[old,channel].filter(Boolean).join('\n');
     add('btnBan',ftText('Заблокировать канал · ')+channel,'banned',append);
   }
   add('btnKeep',data['keep:'+id]?ftText('Снять исключение для ролика'):ftText('Не скрывать после просмотра'),'keep:'+id,true);
@@ -871,22 +895,22 @@ function placeTools(el,box){
   const pos=data.position||'tl';
   const thumb=el.querySelector('ytd-thumbnail,yt-thumbnail-view-model,#thumbnail,img')?.getBoundingClientRect();
   const area=thumb?.width>100?thumb:box;
-  const width=toolsBox.children.length*33+6;
+  const width=toolsBox.children.length*((data.toolSize||31)+2)+6;
   toolsBox.style.left=Math.max(2,Math.min(innerWidth-width-2,pos.endsWith('r')?area.right-width-6:area.left+6))+'px';
   toolsBox.style.top=Math.max(2,Math.min(innerHeight-42,pos.startsWith('b')?area.bottom-45:area.top+6))+'px';
 }
 // YouTube can put a separate preview layer over the thumbnail.
-let overPreview=false;
+let overPreview=false,toolTimer;
 document.addEventListener('pointerover',e=>{
   hoverX=e.clientX;hoverY=e.clientY;overPreview=false;
-  if(toolsBox.contains(e.target))return;
-  let el=e.target.closest(cards);
+  clearTimeout(toolTimer);if(toolsBox.contains(e.target))return;
+  if(data.persistTools)return;let el=e.target.closest(cards);
   while(el?.parentElement.closest(cards))el=el.parentElement.closest(cards);
   if(!el && current?.isConnected && insideCard(current.getBoundingClientRect())){
     overPreview=true;
     return;
   }
-  showTools(el);
+  clearTimeout(toolTimer);toolTimer=setTimeout(()=>showTools(el),el?data.delayIn||0:data.delayOut||0);
 },true);
 document.addEventListener('pointermove',e=>{
   hoverX=e.clientX;hoverY=e.clientY;
@@ -911,13 +935,15 @@ chrome.runtime.onMessage.addListener((msg,from,reply)=>{
 let playing=null;
 chrome.storage.onChanged.addListener((changes,area)=>{
   if(area!=='local')return;
-  if(changes.language)ftLanguage(changes.language.newValue);
+  if(changes.language){ftLanguage(changes.language.newValue);closeTools();keepButton.remove()}
   let changed=false;
   const threshold=Math.max(1,optionsFor(data,pageOf(location.pathname)).threshold);
   for(const [key,c] of Object.entries(changes)){
+    if(/^(resume|detail):/.test(key))continue;
     if(key==='ftTotals'||key.startsWith('ftDay:')||key.startsWith('meta:'))continue;
     if(key==='foldYou'||key==='foldSubs')manualGuide.delete(key);
     if(['foldYou','foldSubs','power'].includes(key))queueChrome();
+    if(key.startsWith('date:')){if(c.newValue)data[key]=c.newValue;else delete data[key];continue}
     if(key.startsWith('seen:')){
       if(playing?.key===key)playing.percent=c.newValue||0;
       if(data.remember && ((c.oldValue||0)>=threshold)!==((c.newValue||0)>=threshold))changed=true;
@@ -926,9 +952,9 @@ chrome.storage.onChanged.addListener((changes,area)=>{
     if(data[key]!==c.newValue)changed=true;
     if(c.newValue===undefined)delete data[key];else data[key]=c.newValue;
   }
-  if(changed&&!document.hidden)refresh();
+  if(changes.channelRules)scheduleExpiry();if(changed&&!document.hidden)refresh();
 });
-preferences(false).then(d=>{data=d;ftLanguage(d.language);ready=true;queueChrome();if(!document.hidden)refresh()});
+preferences(false).then(d=>{data=d;scheduleExpiry();ftLanguage(d.language);ready=true;queueChrome();if(!document.hidden)refresh()});
 document.addEventListener('yt-navigate-finish',refresh);
 window.addEventListener('pageshow',refresh);
 const observer=new MutationObserver(records=>{
@@ -984,6 +1010,18 @@ async function record(e){
   if(!id||!/^[-\w]{11}$/.test(id))return;
   const actual=document.querySelector('ytd-watch-flexy:not([hidden])')?.getAttribute('video-id');
   if(actual && actual!==id)return;
+  if(data.detailsStats&&data.collectStats!==false){
+    const sec=Math.floor(v.currentTime);
+    if(watchSample?.id===id&&sec>watchSample.sec&&sec-watchSample.sec<=4&&!v.seeking){
+      detail('activity','seconds');
+      details['activity:seconds']+=sec-watchSample.sec-1;
+    }
+    if(watchSample?.id!==id)detail('activity','sessions');
+    watchSample={id,sec};
+    if(e.type==='pause'||e.type==='ended'||details['activity:seconds']>=30){
+      chrome.runtime.sendMessage({type:'detail',values:details}).catch(()=>{});details={};
+    }
+  }
   const key='seen:'+id, percent=v.ended?100:Math.min(100,Math.max(1,Math.floor(v.currentTime/v.duration*100)));
   if(percent>=90&&data.collectStats!==false&&sessionWatch!==id){
     sessionWatch=id;sendMetric({play:true});
@@ -997,10 +1035,23 @@ async function record(e){
   const state=playing;
   await state.loaded;
   if(data.power===false||percent<=state.percent||!data.remember||data.pauseUntil>Date.now())return;
+  const threshold=optionsFor(data,pageOf(location.pathname)).threshold;
+  if(e.type==='timeupdate'&&state.percent&&percent<100&&Math.floor(percent/5)===Math.floor(state.percent/5)&&!(state.percent<threshold&&percent>=threshold))return;
   state.percent=percent;
-  try{await chrome.storage.local.set({[key]:percent})}
-  catch{if(playing===state)playing=null}
+  try{
+    const patch={[key]:percent,['date:'+id]:Date.now()};
+    if(data.resume)patch['resume:'+id]={at:Date.now(),title:(document.querySelector('ytd-watch-metadata h1')?.textContent||id).trim().slice(0,240),seconds:Math.floor(v.currentTime),percent};
+    const owner=document.querySelector('ytd-watch-metadata #owner a[href^="/@"]');
+    if(owner&&Object.keys(pages).some(k=>data[k]?.knownOnly)){
+      const handle=decodeURIComponent(owner.pathname.slice(1)).toLowerCase();
+      if(!data.knownChannels?.includes(handle))patch.knownChannels=[...(data.knownChannels||[]),handle].slice(-3000);
+    }
+    await chrome.storage.local.set(patch)
+  }
+  catch{if(playing===state){playing=null;notice(ftText('Не удалось записать историю'))}}
 }
 for(const type of ['timeupdate','ended','pause'])document.addEventListener(type,record,true);
+
+
 
 

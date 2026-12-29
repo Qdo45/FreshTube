@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="486" viewBox="0 0 1200 486" font-family="Segoe UI,Arial,sans-serif">
 <rect width="1200" height="486" fill="#101114" rx="24"/>
 <g fill="#fff" font-weight="700" font-size="35"><text x="44" y="65">Fresh<tspan fill="#ff475c">Tube</tspan></text></g>
-<text x="1156" y="62" text-anchor="end" fill="#b9beca" font-size="20">3.3.0   /   FEED PREVIEW</text>
+<text x="1156" y="62" text-anchor="end" fill="#b9beca" font-size="20">4.0.0   /   FEED PREVIEW</text>
 <text x="44" y="138" fill="white" font-size="26" font-weight="600">Before</text>
 <rect x="44" y="164" width="164" height="100" rx="10" fill="black" stroke="#363941"/><text x="44" y="299" fill="#fff" font-size="20" font-weight="600">Video 01</text><text x="44" y="327" font-size="17" fill="#ff6377">Watched</text>
 <rect x="220" y="164" width="164" height="100" rx="10" fill="black" stroke="#363941"/><text x="220" y="299" fill="#fff" font-size="20" font-weight="600">Video 02</text><text x="220" y="327" font-size="17" fill="#55dfb4">New</text>

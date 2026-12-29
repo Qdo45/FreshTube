@@ -109,3 +109,4 @@ main>footer{margin-top:6px}
 #language{width:112px;min-width:80px;padding:4px;font-size:12px}
 #finder{min-width:65px}
 nav button,#categories button,.box button{overflow-wrap:anywhere;white-space:normal}
+a{color:var(--accent)} #continueList a{display:block;padding:7px} #rules input[type=number]{width:90px} #ruleRows,#insights{overflow-wrap:anywhere} #rules details{min-width:0} #rules details label{gap:6px}

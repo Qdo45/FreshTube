@@ -1,10 +1,10 @@
 const fmt=n=>n==null?'—':n.toLocaleString(ftLocale,{maximumFractionDigits:1});
 const dateText=(day,long=false)=>new Date(day*86400000).toLocaleDateString(ftLocale,{timeZone:'UTC',day:'2-digit',month:'2-digit',...(long?{year:'numeric'}:{})});
 const sumOf=a=>a.reduce((n,x)=>n+x,0);
-const hiddenCount=row=>sumOf(row.slice(0,12));
-const sectionCount=row=>sumOf(row.slice(15));
+const hiddenCount=row=>sumOf(row.slice(0,18));
+const sectionCount=row=>sumOf(row.slice(21));
 const cell=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
-const palette=['#ff526c','#819efa','#47cfa9','#efa245','#b48ced','#4bc8df','#f783bb','#c1cc57','#fa7851','#87c3fa','#dc75fc','#b1aab8'];
+const palette=['#ff526c','#819efa','#47cfa9','#efa245','#b48ced','#4bc8df','#f783bb','#c1cc57','#fa7851','#87c3fa','#dc75fc','#b1aab8','#ff977b','#a5d672','#84adf9','#dda4eb','#cdc394','#2dc5b4'];
 function dailyData(){
   const rows=new Map(),legacy=data.ftTotals?.days||{};
   for(const [d,values] of Object.entries(legacy))rows.set(+d,[...values,...Array(8).fill(0)]);
@@ -30,10 +30,10 @@ function summary(period){
     return row;
   }
   const row=collect(start,end),previous=collect(start-length,start-1);
-  const totals=period==='all'&&data.ftTotals?data.ftTotals.all:row.slice(0,12);
+  const totals=period==='all'&&data.ftTotals?data.ftTotals.all:row.slice(0,18);
   return {rows,days,first,firstNew,end,start,length,row,previous,totals,total:sumOf(totals),from:Math.max(start,first??end)};
 }
-function percent(row){return row[12]?Math.min(100,sectionCount(row)*100/row[12]):null}
+function percent(row){return row[18]?Math.min(100,sectionCount(row)*100/row[18]):null}
 function comparison(now,before,available,point=false){
   if(!available||before==null||now==null)return '';
   const diff=point?now-before:before?100*(now-before)/before:null;
@@ -85,7 +85,7 @@ function donut(values,total){
 }
 function inspectDay(s,d){
   const row=s.rows.get(d);
-  return dateText(d,true)+' · '+(d<s.first||s.first==null?ftText('нет данных'):fmt(row?hiddenCount(row):0)+ftText(' скрытий')+(row&&d>=s.firstNew&&s.firstNew!=null?' · '+fmt(row[13])+ftText(' просмотров · ')+fmt(row[14])+ftText(' блокировок'):''));
+  return dateText(d,true)+' · '+(d<s.first||s.first==null?ftText('нет данных'):fmt(row?hiddenCount(row):0)+ftText(' скрытий')+(row&&d>=s.firstNew&&s.firstNew!=null?' · '+fmt(row[19])+ftText(' просмотров · ')+fmt(row[20])+ftText(' блокировок'):''));
 }
 function activity(s){
   const days=s.days.filter(d=>d>=s.start&&d<=s.end);
@@ -144,7 +144,7 @@ function drawSections(s){
   const root=get('sectionsList');root.replaceChildren();
   const n=sectionCount(s.row);
   for(const [i,name] of dailySections.entries()){
-    const num=s.row[15+i],line=cell('div',null,'meter'),rail=cell('div',null,'rail'),bar=cell('i');
+    const num=s.row[21+i],line=cell('div',null,'meter'),rail=cell('div',null,'rail'),bar=cell('i');
     line.append(name==='base'?ftText('Другие'):pages[name],cell('strong',fmt(num)));
     bar.style.width=(n?num*100/n:0)+'%';rail.append(bar);root.append(line,rail);
   }
@@ -174,8 +174,8 @@ function chart(r){
   get('range').textContent=p==='all'?ftText('Весь период'):s.length===1?dateText(s.end,true):dateText(s.start)+' – '+dateText(s.end);
   metrics([
     [ftText('Скрыто'),s.total,comparison(s.total,hiddenCount(b),compare)||ftText('карточек')],
-    [ftText('Просмотрено'),hasNew?a[13]:null,comparison(a[13],b[13],cmpNew)||ftText('до отметки 90%')],
-    [ftText('Блокировки'),hasNew?a[14]:null,comparison(a[14],b[14],cmpNew)||ftText('добавлений каналов')],
+    [ftText('Просмотрено'),hasNew?a[19]:null,comparison(a[19],b[19],cmpNew)||ftText('до отметки 90%')],
+    [ftText('Блокировки'),hasNew?a[20]:null,comparison(a[20],b[20],cmpNew)||ftText('добавлений каналов')],
     [ftText('Отфильтровано'),percent(a),comparison(percent(a),percent(b),cmpNew,true)||ftText('от всех карточек'),'%']
   ]);
   donut(Object.fromEntries(statReasons.map((name,i)=>[name,s.totals[i]])),s.total);
@@ -205,9 +205,9 @@ function csvData(){
     const s=summary(p);
     for(const d of s.days)if(d>=s.start&&d<=s.end){
       const row=s.rows.get(d);
-      rows.push([new Date(d*86400000).toISOString().slice(0,10),hiddenCount(row),...row.slice(0,12),...(data['ftDay:'+d]?row.slice(12):Array(8).fill(''))]);
+      rows.push([new Date(d*86400000).toISOString().slice(0,10),hiddenCount(row),...row.slice(0,18),...(data['ftDay:'+d]?row.slice(18):Array(8).fill(''))]);
     }
-    rows.push([ftText('Итого'),s.total,...s.totals,...(s.firstNew==null?Array(8).fill(''):s.row.slice(12))]);
+    rows.push([ftText('Итого'),s.total,...s.totals,...(s.firstNew==null?Array(8).fill(''):s.row.slice(18))]);
   }
   return '\uFEFF'+rows.map(row=>row.join(';')).join('\r\n');
 }

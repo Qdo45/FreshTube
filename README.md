@@ -1,12 +1,31 @@
 # FreshTube
 
+![Version](https://img.shields.io/github/v/release/Qdo45/FreshTube) ![Downloads](https://img.shields.io/github/downloads/Qdo45/FreshTube/total) ![MIT](https://img.shields.io/badge/license-MIT-55dfb4)
+
+[Changes](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Roadmap](ROADMAP.md) · [MIT license](LICENSE)
+
 **Find videos you haven’t watched yet.** FreshTube filters the desktop YouTube feed in your browser. Hide watched videos, skip Shorts, or keep live streams out of Search while allowing them in Subscriptions.
 
-[Download FreshTube 3.3.0](https://github.com/Qdo45/FreshTube/releases/download/v3.3.0/FreshTube-3.3.0.zip) · [Installation](#installation) · [Privacy](#privacy) · [Report an issue](https://github.com/Qdo45/FreshTube/issues)
+[Download stable 3.3.0](https://github.com/Qdo45/FreshTube/releases/download/v3.3.0/FreshTube-3.3.0.zip) · [Installation](#installation) · [Privacy](#privacy) · [Report an issue](https://github.com/Qdo45/FreshTube/issues)
 
 ![Feed example with black thumbnails. Watched and live videos disappear while new uploads fill the gaps.](feed.svg)
 
 *Illustrative feed with blank video frames. All interface screenshots use synthetic data.*
+
+## 4.0 preview
+
+**Testing build.** The screenshots and instructions below describe the preview. Use Code → Download ZIP to try this branch. Back up your existing settings before upgrading. Keep the stable installation disabled while testing a second copy.
+
+| Where | Try this |
+| --- | --- |
+| Filters → Advanced | Set a minimum of 5 minutes, maximum age of 30 days and two uploads per channel per 20 visible videos. Zero disables a limit. Limits use loaded card order before visual sorting. |
+| Favorites → Channel rules | Enter an exact channel name or @handle. Choose a temporary block, a 24-hour age limit, repeat viewing, long videos or no live streams. Explicit blocks override favorites. |
+| Filters → Spoiler groups | Enter one group per line, for example `Finals | 2027-01-31 | winner, final score`. Click a blurred card once to reveal it. |
+| Settings → Grid | Adjust columns on wide screens, spacing, text size, line count and visible metadata. Layout support varies by YouTube experiment. |
+| Settings → Watch history | Enable local history and Save titles and positions to use Continue watching. Progress uses checkpoints. The watched expiry rule requires dated local history. |
+| Statistics → Details | Enable detailed statistics first. Activity counts processed cards per hour. New and repeat estimates use local history and a limited tab cache. Approximate mean seconds use sampled progress. |
+
+**Shortcuts** — Alt+Shift+P pauses for five minutes or resumes. Alt+Shift+H toggles hidden cards. With right-click actions enabled, Shift+right-click keeps the browser menu. Check releases requires optional GitHub API access.
 
 ## Installation
 
@@ -47,9 +66,11 @@ By default, FreshTube hides Shorts and videos with at least 90% progress. It can
 | Sorting | Order loaded cards by age, popularity, duration or title. A unified subscriptions feed can remove repeats and separators. |
 | Layout | Close grid gaps, load more cards, collapse sidebar groups and choose a theme and accent color. |
 
-## Seven interface languages
+## Interface languages
 
 Choose **Auto** in the header to follow the browser language. Unsupported languages fall back to English. You can select English, Russian, Ukrainian, German, Spanish, French or Brazilian Portuguese manually. Refresh open YouTube tabs after switching languages to update existing controls.
+
+Core controls are also available in Italian, Polish, Turkish, Japanese, Korean, Simplified Chinese, Traditional Chinese, Hindi, Indonesian, Dutch, Czech, Vietnamese and Arabic. These translations are partial. Some newer settings use English outside Russian.
 
 The language selector changes FreshTube. YouTube’s own language is independent. Sorting uses metadata available on loaded cards. Missing dates, regional abbreviations and changes to YouTube’s layout can affect recognition. Sorting does not change the player queue.
 
@@ -72,6 +93,8 @@ FreshTube requests the **storage** permission and injects its content script on 
 ## Troubleshooting and development
 
 If a card is missing, use Show hidden, check the selected profile and review the blocklist. If the popup cannot connect, reload the YouTube tab after installing or updating. To report a problem, include your browser version, FreshTube version, YouTube language, page type and steps to reproduce. Redact personal information and use black rectangles over video frames.
+
+See [privacy details](PRIVACY.md) for optional permissions and backup exclusions.
 
 Load the repository root as an unpacked extension. Run `node test.cjs` for offline checks covering translations, backup validation, profiles and localized metadata samples. Language strings live in `languages.js`. Keep statistics identifiers stable so existing data remains readable.
 

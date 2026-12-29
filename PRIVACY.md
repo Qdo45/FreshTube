@@ -1,0 +1,9 @@
+# Local data and network access
+
+FreshTube reads cards and playback progress on www.youtube.com. It stores preferences, manual marks, lists, metadata and aggregate counts in browser-local extension storage. There is no FreshTube server.
+
+- Local history is optional. It records a video ID, highest progress and date. Seeking counts. The known-channel filter can store up to 3,000 handles when local history is on.
+- Save titles and positions also requires local history. Continue watching uses saved checkpoints. Clearing history removes those records, dates and known channels.
+- Detailed statistics is opt-in. It stores daily channel and keyword counts, activity by hour and approximate playback metrics. Disable it to stop collection. Reset statistics to delete counters. A shorter retention setting removes older daily records.
+- Backup JSON includes settings, rules, marks, aggregate statistics and history. It excludes resume records and detailed statistics. Retention is controlled locally. CSV contains aggregate metrics. Keep exports private.
+- Check releases can request optional access to api.github.com to read the latest public release. The request sends no browsing history or settings. GitHub receives normal connection metadata. No automatic code download occurs.

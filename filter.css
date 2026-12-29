@@ -69,3 +69,17 @@ html body [data-ft-unified="grid"] [data-ft-unified="video"]{
 @media(max-width:760px){html body [data-ft-unified="grid"] [data-ft-unified="video"]{--ft-cols:var(--ft-native-cols,2)}}
 [data-ft-shown]{position:relative;outline:2px solid var(--ft-accent,#f73752);outline-offset:-2px;border-radius:12px}
 [data-ft-shown]::after{content:attr(data-ft-shown);position:absolute;z-index:5;pointer-events:none;top:7px;right:7px;padding:4px 8px;border-radius:8px;color:white;background:#202126e8;border:1px solid var(--ft-accent,#f73752);font:500 12px/16px Roboto,Arial,sans-serif}
+html[data-ft-cols] ytd-rich-grid-renderer{--ytd-rich-grid-items-per-row:var(--ft-cols)!important}
+@media(min-width:1000px){html[data-ft-cols] body [data-ft-unified=grid] [data-ft-unified=video]{--ft-cols:var(--ft-count)!important}}
+html[data-ft-space] ytd-rich-grid-renderer{--ytd-rich-grid-item-margin:var(--ft-space)!important}
+html[data-ft-rounding] :is(ytd-thumbnail,yt-thumbnail-view-model,#thumbnail img){border-radius:var(--ft-rounding)!important;overflow:hidden}
+html[data-ft-fontsize] :is(#video-title,.ytLockupMetadataViewModelTitle){font-size:var(--ft-fontSize)!important;line-height:1.35!important}
+html[data-ft-titlelines] :is(#video-title,.ytLockupMetadataViewModelTitle){display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--ft-titleLines)!important;max-height:none!important;overflow:hidden}
+html[data-ft-hideavatar] ytd-rich-item-renderer :is(#avatar-link,yt-avatar-shape){display:none!important}
+html[data-ft-hideviews] :is(#metadata-line>span:first-child,.ytContentMetadataViewModelMetadataRow:last-child>.ytContentMetadataViewModelMetadataText:first-child),
+html[data-ft-hidedate] :is(#metadata-line>span:nth-child(2),.ytContentMetadataViewModelMetadataRow:last-child>.ytContentMetadataViewModelMetadataText:nth-child(2)){display:none!important}
+html[data-ft-blurtitle] [data-ft-blur] :is(h3,#video-title),html[data-ft-blurchannel] [data-ft-blur] :is(#channel-name,ytd-channel-name,a[href^="/@"]){filter:blur(7px)}
+#ft-tools,.ft-actions{opacity:var(--ft-alpha,1)}
+.ft-actions{position:absolute;inset:5px auto auto 5px;display:flex;z-index:6}
+.ft-actions button{background:#161820;color:white;cursor:pointer;border:0;border-radius:6px}
+#ft-tools button,.ft-actions button{width:var(--ft-toolSize,31px);height:var(--ft-toolSize,31px);padding:3px}

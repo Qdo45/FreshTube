@@ -7,7 +7,7 @@ for(const lang of ftLanguages){
  ftLanguage(lang);init_pages();init_sortModes();
  for(const key of Object.keys(ftStrings))assert.ok(ftText(key));
  assert.equal(validateBackup({app:'FreshTube',version:1,data:{base:{enabled:true},language:lang}}).language,lang);
- assert.equal(statReasons.length,12);
+ assert.equal(statReasons.length,18);
  assert.equal(optionsFor({base:{threshold:90},home:{threshold:50}},'home').threshold,50);
 }
 assert.throws(()=>validateBackup({app:'FreshTube',version:1,data:{base:{},language:'zz'}}));
@@ -15,3 +15,35 @@ for(const label of ['2 days ago','2 дня назад','2 дні тому','vor 
 for(const label of ['2K views','2 тыс. просмотров','2 тис. переглядів','2 Tsd. Aufrufe','2 mil vistas','2 k vues','2 mil visualizações'])assert.equal(metric(label,'popular'),2000,label);
 `,ctx);
 console.log('Passed localization, backup, profile and feed metric tests.');
+const extra=read('rules').split("document.addEventListener")[0];
+vm.runInNewContext(['languages','shared','extras','dashboard'].map(read).join('\n')+'\n'+extra+`
+const data={},get=()=>({}),render=()=>{},stats=()=>{};
+function matchesChannel(){return false}
+function sortValue(el,mode){return el[mode]}
+for(const n of [100,500,1000,5000]){
+ const limit=diversity({perChannel:2,inRow:1});
+ let visible=0;
+ for(let i=0;i<n;i++)if(!limit({channel:'x',namesSet:new Set(['x'])}))visible++;
+ assert.equal(visible,1);
+}
+assert.equal(outside(null,5,10),false);
+assert.equal(outside(5,5,10),false);
+assert.equal(advancedReason({short:125},{...defaults,minTime:3},{id:'a'}),'duration');
+assert.equal(advancedReason({popular:0},{...defaults,noViews:true},{id:'a'}),'views');
+assert.equal(advancedReason({old:86401},{...defaults,ageDays:1},{id:'a'}),'age');
+assert.equal(advancedReason({},{...defaults,ageDays:1},{id:'a'}),false);
+function sample(day,n){
+ const row=Array(20).fill(0);row[0]=row[15]=n;row[12]=20;
+ return {base:{},['ftDay:'+day]:row,ftTotals:{all:row.slice(0,12),days:{}}};
+}
+const local=sample(localDay(),10);
+chrome.storage={local:{get:async()=>structuredClone(local),set:async o=>Object.assign(local,o)}};
+(async()=>{
+ for(let i=0;i<2;i++){
+  await restore({app:'FreshTube',version:1,data:sample(localDay()-1,5)});
+  assert.equal(summary('all').total,15);assert.equal(summary('7').total,15);
+ }
+ console.log('Passed old backup merge and repeat import checks.');
+})()
+`.replace('const data={},','let data={},'),{...ctx,console,structuredClone,setTimeout(){}});
+

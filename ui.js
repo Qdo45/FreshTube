@@ -47,6 +47,7 @@ function makeList(container,groups){
   form.onsubmit=async e=>{
     e.preventDefault();
     const id=input.value.trim(),key=type.value;
+    if(lines(data[key==='favorites'?'banned':'favorites']||'').includes(id.toLowerCase())){report(ftText('Уже добавлено'));return}
     if(!id||lines(data[key]||'').includes(id.toLowerCase()))return;
     const obj={[key]:[...entries(key),id].join('\n'),[metaKey(key,id)]:{at:Date.now(),title:id}};
     await chrome.storage.local.set(obj);if(key==='banned'&&data.collectStats!==false)sendMetric({block:true});Object.assign(data,obj);input.value='';search.value='';drawList();report(ftText('Канал добавлен'));
@@ -105,7 +106,7 @@ function initUI(){
   }
   get('reset').onclick=async()=>{
     if(!confirm(ftText('Сбросить фильтры, профили и оформление? История, списки и исключения сохранятся.')))return;
-    const keys=[...Object.keys(defaults),...Object.keys(globals),...Object.keys(pages),'power','pauseUntil','remember','menu'].filter(k=>!['favorites','banned'].includes(k));
+    const keys=[...Object.keys(defaults),...Object.keys(globals),...Object.keys(pages),'quickOrder','power','pauseUntil','remember','menu'].filter(k=>!['favorites','banned'].includes(k));
     const obj={};for(const k of Object.keys(pages))if(data[k]?.channels)obj[k]={...defaults,channels:data[k].channels};
     await chrome.storage.local.remove(keys);await chrome.storage.local.set(obj);data=await preferences();render();report(ftText('Настройки сброшены'));
   };
