@@ -107,3 +107,16 @@ vm.runInNewContext(['languages','shared'].map(read).join('\n')+'\n'+workerSource
  assert.equal((await updateCtx.checkRelease()).error,429);
  console.log('Passed release channel, version ordering, notification, schedule and rate limit tests.');
 })().catch(err=>{console.error(err);process.exitCode=1});
+
+vm.runInNewContext(['languages','shared','extras'].map(read).join('\n')+`
+for (const lang of ftLanguages.filter(l=>l!=='ru')){
+ ftLanguage(lang);
+ for(const key of Object.keys(ui404.en))assert.equal(ftText(key),ui404[lang][key]);
+}
+const value=validateBackup({app:'FreshTube',version:1,data:{base:{},interfaceMode:'simple',hideHomeNumbers:true,settingPins:'cols,tools'}});
+assert.equal(value.settingPins,'cols,tools');
+assert.equal(value.hideHomeNumbers,true);
+`,{assert,chrome:{i18n:{getUILanguage:()=> 'en-US'}}});
+console.log('Passed new interface localization and settings backup checks.');
+
+

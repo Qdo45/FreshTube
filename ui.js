@@ -3,6 +3,7 @@ document.documentElement.classList.toggle('full',fullPage);
 const colors={red:'#f73752',blue:'#3982ef',green:'#109875',purple:'#9663ee'};
 let panel=0,activePage='base',series=[],undoTimer;
 function choose(index){
+  if(index===4&&statsTabHidden())index=0;
   get('hits').hidden=true;panel=index;document.documentElement.classList.toggle('showDash',index===4);
   document.querySelectorAll('section').forEach((el,i)=>el.hidden=i!==index);
   document.querySelectorAll('nav button').forEach((el,i)=>el.setAttribute('aria-current',String(i===index)));
@@ -108,7 +109,20 @@ function initUI(){
     if(!confirm(ftText('Сбросить фильтры, профили и оформление? История, списки и исключения сохранятся.')))return;
     const keys=[...Object.keys(defaults),...Object.keys(globals),...Object.keys(pages),'quickOrder','power','pauseUntil','remember','menu'].filter(k=>!['favorites','banned'].includes(k));
     const obj={};for(const k of Object.keys(pages))if(data[k]?.channels)obj[k]={...defaults,channels:data[k].channels};
+    try{const before=await chrome.storage.local.get(keys);
+      await chrome.storage.local.set({resetSnapshot:{at:Date.now(),keys,before}});
+    }catch{report(ftText('Ошибка сохранения'));return}
     await chrome.storage.local.remove(keys);await chrome.storage.local.set(obj);data=await preferences();render();report(ftText('Настройки сброшены'));
+  };
+  get('restoreReset').onclick=async()=>{
+    const snapshot=(await chrome.storage.local.get('resetSnapshot')).resetSnapshot;
+    if(!snapshot||!confirm(ftText('Восстановить настройки до сброса?')))return;
+    const allowed=new Set([...Object.keys(defaults),...Object.keys(globals),...Object.keys(pages),'quickOrder','power','pauseUntil','remember','menu']);
+    const keys=snapshot.keys.filter(k=>allowed.has(k));
+    const patch=Object.fromEntries(Object.entries(snapshot.before).filter(([k])=>keys.includes(k)));
+    await chrome.storage.local.set(patch);
+    await chrome.storage.local.remove(keys.filter(k=>!Object.hasOwn(patch,k)));
+    await chrome.storage.local.remove('resetSnapshot');data=await preferences();render();report(ftText('Настройки восстановлены'));
   };
   const n=location.hash.slice(1);choose(n==='transfer'?5:/^[0-5]$/.test(n)?Number(n):fullPage?5:0);
 }

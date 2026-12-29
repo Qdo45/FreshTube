@@ -42,9 +42,10 @@ function initFinder(){
       index.push({el,title,path,tab,words:clean([title,path,aliases[el.id]||''].join(' '))});
     }
   }
-  let flash;
+  exposeSettings(index);let flash;
   function jump(el,tab){
     search.value='';hits.hidden=true;
+    if(data.interfaceMode==='simple'&&el.closest('details')?.hidden){save('interfaceMode','advanced');renderExtras()}
     choose(tab);
     if(tab===1&&get('rules').disabled){get('scope').value='base';get('scope').dispatchEvent(new Event('change'))}
     const group=el.closest('details');
@@ -58,6 +59,7 @@ function initFinder(){
     }
     setTimeout(()=>target.classList.remove('found'),2000);
   }
+  settingsJump=jump;
   for(const b of document.querySelectorAll('[data-jump]'))b.onclick=()=>jump(get(b.dataset.jump),5);
   function results(){
     const query=clean(search.value);

@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.0.4 preview 1
+
+- Add configurable Home sections, simple and advanced modes, pinned settings, optional empty-section hiding and statistics tab visibility.
+- Explain filtering reasons and allow revealing cards directly from the popup.
+- Preview grid columns for Home and Subscriptions.
+- Create a local recovery snapshot before resetting settings.
+- Translate new interface labels into all 20 supported languages and avoid rescanning feeds for popup-only settings.
+
 ## 4.0.3 preview 1
 
 - Add independent Home visibility controls for Continue watching and Saved for later.

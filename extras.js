@@ -1,4 +1,4 @@
-const globals={hideContinue:false,hideSaved:false,blurPreview:false,comments:false,side:false,end:false,hints:false,premium:false,recommended:false,previews:false,moreActions:false,autoRemove:false,historyDays:0,historyCap:0,homeCols:0,subsCols:0,"cols": 0, "space": 0, "rounding": 0, "fontSize": 0, "titleLines": 0, "hideAvatar": false, "hideViews": false, "hideDate": false, "blurTitle": false, "blurChannel": false, "toolSize": 0, "alpha": 0, "delayIn": 0, "delayOut": 0, "rightClick": false, "persistTools": false, "retention": 0, "resume": false, "detailsStats": false,foldYou:true,foldSubs:true,unifiedSubs:true,collectStats:true,sortMode:'native',sort_home:'',sort_search:'',sort_subs:'',sort_watch:'',theme:'auto',badge:true,reveal:true,btnMark:true,btnHide:true,btnBan:true,btnKeep:true,position:'tl',accent:'red',tools:true,compact:true,fill:true};
+const globals={interfaceMode:"advanced",hideHomeNumbers:false,hideHomeFilters:false,hideHomeShortcuts:false,hideHomePause:false,hideHomeReasons:false,autoHideEmpty:false,hideStatsWhenOff:true,settingPins:"",hideContinue:false,hideSaved:false,blurPreview:false,comments:false,side:false,end:false,hints:false,premium:false,recommended:false,previews:false,moreActions:false,autoRemove:false,historyDays:0,historyCap:0,homeCols:0,subsCols:0,"cols": 0, "space": 0, "rounding": 0, "fontSize": 0, "titleLines": 0, "hideAvatar": false, "hideViews": false, "hideDate": false, "blurTitle": false, "blurChannel": false, "toolSize": 0, "alpha": 0, "delayIn": 0, "delayOut": 0, "rightClick": false, "persistTools": false, "retention": 0, "resume": false, "detailsStats": false,foldYou:true,foldSubs:true,unifiedSubs:true,collectStats:true,sortMode:'native',sort_home:'',sort_search:'',sort_subs:'',sort_watch:'',theme:'auto',badge:true,reveal:true,btnMark:true,btnHide:true,btnBan:true,btnKeep:true,position:'tl',accent:'red',tools:true,compact:true,fill:true};
 let lastDark;
 function showStats(r){
   if(typeof r.dark==='boolean')lastDark=r.dark;
@@ -16,9 +16,9 @@ function syncHome(){
   if(data.hideSaved)get('savedPanel').open=false;
 }
 function renderExtras(){
-  syncHome();
+  syncHome();syncInterface();drawGridPreview();renderPins();
   for(const [k,v] of Object.entries(globals)){
-    const el=get(k);
+    const el=get(k);if(!el)continue;
     if(el.type==='checkbox')el.checked=data[k]??v;else el.value=data[k]??v;
   }
   for(const [id,prefix] of [['unhide','hide:'],['unmark','mark:'],['unkeep','keep:']]){
@@ -83,7 +83,7 @@ async function backup(){
   const saved=await chrome.storage.local.get(null);
   for(const k of Object.keys(saved))if(/^(resume|detail|later|exposure):/.test(k))delete saved[k];
   saved.base=optionsFor(saved,'base');
-  for(const k of ['pauseUntil','releaseInfo','lastCheck','dailyCheck','previewChannel'])delete saved[k];
+  for(const k of ['pauseUntil','releaseInfo','lastCheck','dailyCheck','previewChannel','resetSnapshot'])delete saved[k];
   return {app:'FreshTube',version:1,data:withoutLegacyLimits(saved)};
 }
 async function restore(obj){
@@ -122,15 +122,15 @@ function initExtras(){
     }else report(ftText('Не удалось обнулить счётчики'));
   };
   for(const k in globals){
-    const el=get(k);
+    const el=get(k);if(!el)continue;
     el.oninput=()=>{
-      if(k==='hideContinue'||k==='hideSaved'){save(k,el.checked);syncHome();return}
+      if(k==='hideContinue'||k==='hideSaved'){save(k,el.checked);syncHome();syncHomeLayout();return}
         if(k==='resume'&&el.checked&&!data.remember){
           if(!confirm(ftLocale==='ru'?'Для продолжения просмотра нужна локальная история. Включить её?':'Enable local history to save playback positions?')){el.checked=false;return}
           get('remember').checked=true;save('remember',true);
         }
       if(['historyCap','historyDays'].includes(k)&&Number(el.value)&&!confirm(ftLocale==='ru'?'Удалить записи за пределами лимита?':'Delete history beyond this limit?')){renderExtras();return} if(k==='retention'&&Number(el.value)&&!confirm(ftLocale==='ru'?'Удалить статистику старше выбранного срока?':'Delete statistics older than the selected period?')){renderExtras();return}
-      save(k,el.type==='checkbox'?el.checked:typeof globals[k]==='number'?Number(el.value):el.value);if(k==='theme'||k==='accent')stats()};
+      save(k,el.type==='checkbox'?el.checked:typeof globals[k]==='number'?Number(el.value):el.value);renderExtras();if(k==='theme'||k==='accent')stats()};
   }
   get('pause').onchange=e=>{save('pauseUntil',+e.target.value?Date.now()+Number(e.target.value)*60000:0);stats()};
   for(const [id,prefix] of [['unhide','hide:'],['unmark','mark:'],['unkeep','keep:']])get(id).onclick=async()=>{

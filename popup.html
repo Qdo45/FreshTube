@@ -4,16 +4,16 @@
 <main>
 <section>
 <div class="hero"><label>Фильтрация YouTube<input id="power" type="checkbox"></label>
-<div class="numbers"><button data-open="4"><strong id="stats">—</strong>Скрыто на странице</button><button data-open="4"><strong id="historyCount">0</strong>Видео в истории</button></div></div>
-<div class="homegrid"><div><h2>Быстрые фильтры</h2><p id="quickHint"></p>
+<div class="numbers" id="homeNumbers"><button data-open="4"><strong id="stats">—</strong>Скрыто на странице</button><button data-open="4"><strong id="historyCount">0</strong>Видео в истории</button></div></div>
+<div class="homegrid" id="homeGrid"><div id="homeFilters"><h2>Быстрые фильтры</h2><p id="quickHint"></p>
 <div class="box"><label>Скрывать просмотренные<input type="checkbox" id="quickSeen"></label><label>Скрывать Shorts<input type="checkbox" id="quickShorts"></label><label>Скрывать прямые эфиры<input type="checkbox" id="quickLive"></label></div>
-</div><div><h2>Быстрый доступ</h2><p>Перейти к настройкам</p><div id="shortcuts" class="box"><button data-jump="sort_subs">Сортировка подписок</button><button data-jump="tools">Кнопки на превью</button><button data-jump="foldYou">Боковое меню</button></div></div></div><label>Пауза<select id="pause"><option value="0">Фильтры активны</option><option value="5">5 минут</option><option value="15">15 минут</option><option value="60">60 минут</option></select></label>
+</div><div id="homeShortcuts"><h2>Быстрый доступ</h2><p>Перейти к настройкам</p><div id="shortcuts" class="box"><button data-jump="sort_subs">Сортировка подписок</button><button data-jump="tools">Кнопки на превью</button><button data-jump="foldYou">Боковое меню</button></div></div></div><div id="homePins" hidden></div><div id="homePause"><label>Пауза<select id="pause"><option value="0">Фильтры активны</option><option value="5">5 минут</option><option value="15">15 минут</option><option value="60">60 минут</option></select></label>
 <p id="pauseText"></p>
-<div class="row"><button id="snooze">Быстрая пауза</button><button id="resumeList">Продолжить просмотр</button></div><details id="savedPanel"><summary>Отложенные</summary><input type="search" id="laterQuery" placeholder="Поиск"><select id="laterFolder"></select><select id="laterSort"><option value="new">Сначала новые</option><option value="old">Сначала старые</option></select><div id="laterList"></div></details><div id="continueList"  hidden></div><p id="connection"></p></section>
+<div class="row"><button id="snooze">Быстрая пауза</button></div></div><div class="row"><button id="resumeList">Продолжить просмотр</button></div><details id="savedPanel"><summary>Отложенные</summary><input type="search" id="laterQuery" placeholder="Поиск"><select id="laterFolder"></select><select id="laterSort"><option value="new">Сначала новые</option><option value="old">Сначала старые</option></select><div id="laterList"></div></details><div id="continueList"  hidden></div><div id="homeReasons" hidden><button id="whyHidden">Причины скрытия</button><div id="reasonList" hidden><div id="reasonCounts"></div><button id="peekReasons">Показать скрытые</button></div></div><p id="connection"></p></section>
 <section hidden><h2>Фильтры</h2><label>Настройки для<select id="scope"></select></label>
 <label id="customRow" hidden>Свои фильтры для раздела<input type="checkbox" id="custom"></label>
 <p id="hint"></p>
-<fieldset id="rules">
+<p id="simpleFiltersHint" hidden>Дополнительные фильтры доступны в расширенном режиме.</p><fieldset id="rules">
 <label>Скрывать просмотренные<input type="checkbox" id="enabled"></label>
 <label>Порог просмотра<select id="threshold"><option value="0">Любая часть</option><option value="50">50%</option><option value="75">75%</option><option value="90">90%</option><option value="95">95%</option><option value="100">100%</option></select></label>
 <label>Скрывать Shorts<input type="checkbox" id="showShorts"></label>
@@ -73,7 +73,7 @@
 <button id="clearTotals">Обнулить статистику</button></div>
 </section>
 
-<section hidden id="prefs"><h2>Настройки</h2><div id="prefsGrid"><div id="categories"></div><div id="panes">
+<section hidden id="prefs"><h2>Настройки</h2><label>Режим настроек<select id="interfaceMode"><option value="simple">Простой</option><option value="advanced">Расширенный</option></select></label><div id="prefsGrid"><div id="categories"></div><div id="panes">
 <details open><summary>Сортировка видео</summary>
 <label>Все разделы<select id="sortMode"></select></label>
 <label>Главная<select id="sort_home"></select></label>
@@ -81,7 +81,8 @@
 <label>Единая лента подписок<input type="checkbox" id="unifiedSubs"></label><label>Подписки<select id="sort_subs"></select></label>
 <label>Рекомендации<select id="sort_watch"></select></label>
 <p>В единой ленте «Автоматически» означает сначала новые, без повторов и разделителей. Эфиры наверху, видео без даты в конце. При отключении действует общая сортировка.</p><p>Сортируются загруженные видео внутри каждой ленты. Даты и просмотры берутся из подписей YouTube. Карточки без данных остаются на своих местах. Очередь плеера не меняется.</p></details>
-<details><summary>Быстрые кнопки</summary><label>Скрыть «Продолжить просмотр»<input type="checkbox" id="hideContinue"></label><label>Скрыть «Отложенные»<input type="checkbox" id="hideSaved"></label><div id="quickConfig"></div></details><details><summary>Сетка</summary><label>Главная<select id="homeCols"><option value="0">—</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><label>Подписки<select id="subsCols"><option value="0">—</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><label>Карточек в строке<select id="cols"><option value="0">—</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label>
+<details><summary>Главная страница</summary>
+<label>Скрыть счётчики<input type="checkbox" id="hideHomeNumbers"></label><label>Скрыть быстрые фильтры<input type="checkbox" id="hideHomeFilters"></label><label>Скрыть быстрый доступ<input type="checkbox" id="hideHomeShortcuts"></label><label>Скрыть управление паузой<input type="checkbox" id="hideHomePause"></label><label>Скрыть причины скрытия<input type="checkbox" id="hideHomeReasons"></label><label>Скрывать пустые разделы<input type="checkbox" id="autoHideEmpty"></label><label>Скрывать статистику при отключённом сборе<input type="checkbox" id="hideStatsWhenOff"></label><h3>Избранные настройки</h3><div class="row"><select id="pinSetting"></select><button id="addPin">Добавить</button></div><div id="pinRows"></div><label>Скрыть «Продолжить просмотр»<input type="checkbox" id="hideContinue"></label><label>Скрыть «Отложенные»<input type="checkbox" id="hideSaved"></label><div id="quickConfig"></div></details><details><summary>Сетка</summary><div id="gridPreview"></div><label>Главная<select id="homeCols"><option value="0">—</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><label>Подписки<select id="subsCols"><option value="0">—</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><label>Карточек в строке<select id="cols"><option value="0">—</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label>
 <label>Интервал, px<select id="space"><option value="0">—</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option><option value="24">24</option></select></label>
 <label>Скругление, px<select id="rounding"><option value="0">—</option><option value="1">1</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option><option value="20">20</option></select></label>
 <label>Размер текста, px<select id="fontSize"><option value="0">—</option><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option></select></label>
@@ -132,7 +133,7 @@
 <details><summary>Сброс и очистка</summary><label>Убрать все исключения видео<button id="unkeep">Сбросить</button></label><label>Вернуть скрытые вручную<button id="unhide">Сбросить</button></label>
 <label>Убрать отметки «Смотрел»<button id="unmark">Сбросить</button></label>
 
-<button id="reset">Сбросить настройки без удаления истории</button></details></div></div>
+<button id="restoreReset" hidden>Восстановить настройки до сброса</button><button id="reset">Сбросить настройки без удаления истории</button></details></div></div>
 </section>
-<footer><small id="state" role="status">Изменения сохраняются сразу</small><small>4.0.3</small></footer>
-</main></div><script src="languages.js"></script><script src="shared.js"></script><script src="extras.js"></script><script src="ui.js"></script><script src="dashboard.js"></script><script src="finder.js"></script><script src="control.js"></script><script src="popup.js"></script></body></html>
+<footer><small id="state" role="status">Изменения сохраняются сразу</small><small>4.0.4</small></footer>
+</main></div><script src="languages.js"></script><script src="shared.js"></script><script src="interface.js"></script><script src="extras.js"></script><script src="ui.js"></script><script src="dashboard.js"></script><script src="finder.js"></script><script src="control.js"></script><script src="popup.js"></script></body></html>

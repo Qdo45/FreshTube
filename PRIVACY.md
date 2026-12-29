@@ -11,3 +11,5 @@ FreshTube reads cards and playback progress on www.youtube.com. It stores prefer
 - Alarms run local maintenance and timed reminders. Desktop notifications are optional. Daily GitHub checks are off by default and use the same release endpoint as manual checks.
 - Repeat filters store video IDs, display counts and last display times locally. Maintenance retains up to 5,000 impression records. Clear impressions separately from playback history. Saved items can include titles, folders and reminder times.
 Backups exclude saved-for-later entries, impressions and update preferences. Restoring a backup keeps your current history limits.
+
+Settings reset stores one local recovery snapshot containing settings and profile filters. The snapshot is replaced on the next reset and removed after restoration. It is excluded from exported backups.

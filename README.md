@@ -12,6 +12,21 @@
 
 *Illustrative feed with blank video frames. All interface screenshots use synthetic data.*
 
+## 4.0.4 preview
+
+- **Settings → Home page**: hide individual sections, pin frequently used settings, or automatically hide empty saved-video sections.
+- **Simple / Advanced** modes organize the interface without changing active filters. Advanced settings remain accessible through search.
+- **Filtering reasons** lists the current page’s counts. Use Show hidden to reveal individual cards with reason labels.
+- Statistics navigation can disappear when collection is disabled. Local viewing history is a separate option.
+- **Settings → Grid** previews the selected column count for Home and Subscriptions.
+- Before a settings reset, one local recovery snapshot is saved. Restore it from the reset section. It does not contain viewing history or saved video lists.
+- New interface labels are available in all supported languages. Some older advanced labels still fall back to English.
+
+[Preview release and ZIP](https://github.com/Qdo45/FreshTube/releases/tag/v4.0.4-preview.1)
+
+![Home customization, synthetic settings screenshot](home-settings.png)
+![Grid column preview using black placeholders](grid-preview.png)
+
 ## 4.0.3 preview
 
 - Open **Settings → Quick buttons** to hide Continue watching and Saved for later independently. Hiding either control preserves entries and recording preferences.

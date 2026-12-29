@@ -112,3 +112,8 @@ nav button,#categories button,.box button{overflow-wrap:anywhere;white-space:nor
 a{color:var(--accent)} #continueList a{display:block;padding:7px} #rules input[type=number]{width:90px} #ruleRows,#insights{overflow-wrap:anywhere} #rules details{min-width:0} #rules details label{gap:6px}
 
 #diagnostic,#releaseBox{white-space:pre-wrap;overflow-wrap:anywhere;max-height:210px;overflow:auto}#laterList .row{padding-block:6px}#laterList a{flex:1;overflow-wrap:anywhere}#laterList input{max-width:100px}
+
+#homePins,#homeReasons{margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+#homePins button{margin:3px;white-space:normal}#reasonCounts .row{padding:4px 0}#peekReasons{width:100%;margin-top:8px}
+#gridPreview{padding:6px 0 12px}#gridPreview p{margin:6px 0;color:var(--dim)}.miniGrid{display:grid;gap:5px}.miniCard{aspect-ratio:16/13;border-radius:4px;background:linear-gradient(to bottom,#09090a 0 70%,var(--line) 70% 82%,var(--panel) 82% 100%);border:1px solid var(--line)}
+#homeGrid:has(>[hidden]){grid-template-columns:1fr}#pinSetting{flex:1;max-width:100%}#pinRows .row{margin-top:4px}

@@ -944,7 +944,8 @@ function invalidate(){
 }
 function refresh(){invalidate();schedule()}
 chrome.runtime.onMessage.addListener((msg,from,reply)=>{
-  if(msg==='stats')reply({diagnostics:diagnosticReport(),total,counts,peeking,dark:document.documentElement.hasAttribute("dark"),page:pageOf(location.pathname)});
+  if(msg==='ft-peek'){if(data.power!==false&&!(data.pauseUntil>Date.now())&&data.reveal!==false){revealBtn.click();reply(true)}else reply(false);return}
+  if(msg==='stats')reply({diagnostics:diagnosticReport(),total,counts:peeking?Object.fromEntries([...document.querySelectorAll('[data-ft-shown]')].reduce((m,n)=>m.set(n.dataset.ftShown,(m.get(n.dataset.ftShown)||0)+1),new Map())):counts,peeking,dark:document.documentElement.hasAttribute("dark"),page:pageOf(location.pathname)});
 });
 let playing=null;
 chrome.storage.onChanged.addListener((changes,area)=>{
@@ -954,7 +955,7 @@ chrome.storage.onChanged.addListener((changes,area)=>{
   let changed=false;
   const threshold=Math.max(1,optionsFor(data,pageOf(location.pathname)).threshold);
   for(const [key,c] of Object.entries(changes)){
-    if(key==='releaseInfo'||key==='lastCheck')continue;
+    if(['releaseInfo','lastCheck','resetSnapshot','interfaceMode','hideStatsWhenOff','autoHideEmpty','settingPins','hideContinue','hideSaved','quickOrder','previewChannel','dailyCheck'].includes(key)||key.startsWith('hideHome'))continue;
     if(/^(resume|detail):/.test(key))continue;
     if(key==='ftTotals'||key.startsWith('ftDay:')||key.startsWith('meta:'))continue;
     if(key==='foldYou'||key==='foldSubs')manualGuide.delete(key);

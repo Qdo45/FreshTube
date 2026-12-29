@@ -18,7 +18,7 @@ async function storageKeys(){
   return local.getKeys?local.getKeys():Object.keys(await local.get(null));
 }
 async function preferences(includeMeta=true){
-  const keys=(await storageKeys()).filter(k=>!k.startsWith('seen:')&&!k.startsWith('resume:')&&!k.startsWith('detail:')&&(includeMeta||(k!=='ftTotals'&&!k.startsWith('ftDay:')&&!k.startsWith('meta:'))));
+  const keys=(await storageKeys()).filter(k=>(includeMeta||k!=='resetSnapshot')&&!k.startsWith('seen:')&&!k.startsWith('resume:')&&!k.startsWith('detail:')&&(includeMeta||(k!=='ftTotals'&&!k.startsWith('ftDay:')&&!k.startsWith('meta:'))));
   return normalizeStats(await chrome.storage.local.get(keys));
 }
 const statReasons=['Просмотренные','Shorts','Дубликаты','Скрыты вручную','Каналы','Публикации','Стоп-слова','Миксы','Плейлисты','Премьеры','Эфиры','Записи эфиров',"duration", "age", "views", "members", "unavailable", "diversity"];

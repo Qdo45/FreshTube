@@ -7,7 +7,7 @@ function initControl(){
     const config=get('quickConfig');config.replaceChildren();
     const order=[...new Set([...(data.quickOrder||'').split(',').map(x=>x.replace(/^!/,'')),...ids])].filter(x=>ids.includes(x));
     const off=new Set((data.quickOrder||'').split(',').filter(x=>x.startsWith('!')).map(x=>x.slice(1)));
-    const write=async()=>{await save('quickOrder',order.map(x=>(off.has(x)?'!':'')+x).join(','));arrange()};
+    const write=async()=>{await save('quickOrder',order.map(x=>(off.has(x)?'!':'')+x).join(','));arrange();syncHomeLayout()};
     order.forEach((id,i)=>{
       const label=get(id).closest('label');parent.append(label);label.hidden=off.has(id);
       const row=cell('label',label.textContent),move=cell('button','↑'),box=cell('input');
