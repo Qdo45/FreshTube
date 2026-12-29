@@ -66,18 +66,22 @@ chrome.storage.onChanged.addListener(changes=>{
 });
 
 async function checkRelease(){
-  const {previewChannel,dailyCheck,releaseInfo}=await chrome.storage.local.get(['previewChannel','dailyCheck','releaseInfo']);
-  const response=await fetch('https://api.github.com/repos/Qdo45/FreshTube/releases?per_page=40',{credentials:'omit',referrerPolicy:'no-referrer'});
-  if(!response.ok)throw Error('Release check failed');
-  const list=await response.json();
-  const r=list.find(v=>!v.draft&&(previewChannel||!v.prerelease)&&/^v\d+\.\d+\.\d+(-preview\.\d+)?$/.test(v.tag_name));
-  if(!r)return null;
-  const tag=r.tag_name,file=r.assets?.find(a=>/^FreshTube-[\d.]+(-preview)?\.zip$/i.test(a.name))?.name;
-  const current='v'+chrome.runtime.getManifest().version+'-preview.1';
-  const newer=tag.split('-')[0].localeCompare(current.split('-')[0],'en',{numeric:true})>0||(tag.split('-')[0]===current.split('-')[0]&&(!tag.includes('-')||tag.localeCompare(current,'en',{numeric:true})>0));
-  const result={tag,file:file||'',newer,body:String(r.body||'').slice(0,3500)};
-  await chrome.storage.local.set({releaseInfo:result,lastCheck:Date.now()});
-  if(newer&&dailyCheck&&releaseInfo?.tag!==tag&&chrome.notifications)await chrome.notifications.create('release',{type:'basic',iconUrl:'icon128.png',title:'FreshTube '+tag,message:'Update available · GitHub'});
+  const local=chrome.storage.local;
+  const {previewChannel=false,releaseInfo}=await local.get(['previewChannel','releaseInfo']);
+  const response=await fetch('https://api.github.com/repos/Qdo45/FreshTube/releases?per_page=100',{
+    credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(15000)
+  });
+  if(!response.ok)return {error:response.status};
+  const r=selectRelease(await response.json(),previewChannel);
+  if(!r)return {error:'empty'};
+  const tag=r.tag_name;
+  const file=r.assets?.find(a=>/^FreshTube-\d+\.\d+\.\d+(-preview(?:\.\d+)?)?\.zip$/i.test(a.name))?.name||'';
+  const result={tag,file,body:String(r.body||'').slice(0,3500),preview:previewChannel,at:Date.now()};
+  const prefs=await local.get(['previewChannel','dailyCheck']);
+  if(!!prefs.previewChannel!==previewChannel)return {error:'changed'};
+  await local.set({releaseInfo:result,lastCheck:result.at});
+  if(compareTags(tag,installedTag())>0&&prefs.dailyCheck&&releaseInfo?.tag!==tag&&chrome.notifications)
+    await chrome.notifications.create('release',{type:'basic',iconUrl:'icon128.png',title:'FreshTube '+tag,message:'Update available · GitHub'}).catch(()=>{});
   return result;
 }
 async function cleanupHistory(){
@@ -95,14 +99,22 @@ async function cleanupHistory(){
   if(remove.length||exposures.length>5000)await local.remove(remove.concat(exposures.slice(5000)));
 }
 async function daily(){
-  await cleanupHistory();
+  await cleanupHistory().catch(()=>{});
+}
+async function scheduledCheck(){
   const {dailyCheck,lastCheck}=await chrome.storage.local.get(['dailyCheck','lastCheck']);
   if(dailyCheck&&Date.now()-(lastCheck||0)>=86400000)await checkRelease();
 }
-async function ensureAlarm(){if(!await chrome.alarms.get('maintenance'))await chrome.alarms.create('maintenance',{periodInMinutes:1440})}
+async function ensureAlarm(){await scheduleChecks();if(!await chrome.alarms.get('maintenance'))await chrome.alarms.create('maintenance',{periodInMinutes:1440})}
+async function scheduleChecks(){
+  const {dailyCheck,lastCheck}=await chrome.storage.local.get(['dailyCheck','lastCheck']);
+  if(!dailyCheck)return chrome.alarms.clear('updates');
+  await chrome.alarms.create('updates',{when:Math.max(Date.now()+60000,(lastCheck||0)+86400000),periodInMinutes:1440});
+}
 chrome.runtime.onInstalled.addListener(ensureAlarm);
 chrome.runtime.onStartup.addListener(ensureAlarm);
 chrome.alarms.onAlarm.addListener(async a=>{
+  if(a.name==='updates')return scheduledCheck().catch(()=>{});
   if(a.name==='maintenance')return daily().catch(()=>{});
   if(a.name.startsWith('later:')){
     const value=(await chrome.storage.local.get(a.name))[a.name];
@@ -116,4 +128,4 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     chrome.storage.local.get(key).then(d=>{if(d[key]?.until)chrome.alarms.create(key,{when:d[key].until})}).then(()=>reply(true));return true;
   }
 });
-chrome.storage.onChanged.addListener(ch=>{if(ch.historyCap||ch.historyDays)cleanupHistory()});
+chrome.storage.onChanged.addListener(ch=>{if(ch.dailyCheck||ch.lastCheck)scheduleChecks();if(ch.historyCap||ch.historyDays)cleanupHistory()});

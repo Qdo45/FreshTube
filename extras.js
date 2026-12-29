@@ -1,4 +1,4 @@
-const globals={blurPreview:false,comments:false,side:false,end:false,hints:false,premium:false,recommended:false,previews:false,moreActions:false,autoRemove:false,historyDays:0,historyCap:0,homeCols:0,subsCols:0,"cols": 0, "space": 0, "rounding": 0, "fontSize": 0, "titleLines": 0, "hideAvatar": false, "hideViews": false, "hideDate": false, "blurTitle": false, "blurChannel": false, "toolSize": 0, "alpha": 0, "delayIn": 0, "delayOut": 0, "rightClick": false, "persistTools": false, "retention": 0, "resume": false, "detailsStats": false,foldYou:true,foldSubs:true,unifiedSubs:true,collectStats:true,sortMode:'native',sort_home:'',sort_search:'',sort_subs:'',sort_watch:'',theme:'auto',badge:true,reveal:true,btnMark:true,btnHide:true,btnBan:true,btnKeep:true,position:'tl',accent:'red',tools:true,compact:true,fill:true};
+const globals={hideContinue:false,hideSaved:false,blurPreview:false,comments:false,side:false,end:false,hints:false,premium:false,recommended:false,previews:false,moreActions:false,autoRemove:false,historyDays:0,historyCap:0,homeCols:0,subsCols:0,"cols": 0, "space": 0, "rounding": 0, "fontSize": 0, "titleLines": 0, "hideAvatar": false, "hideViews": false, "hideDate": false, "blurTitle": false, "blurChannel": false, "toolSize": 0, "alpha": 0, "delayIn": 0, "delayOut": 0, "rightClick": false, "persistTools": false, "retention": 0, "resume": false, "detailsStats": false,foldYou:true,foldSubs:true,unifiedSubs:true,collectStats:true,sortMode:'native',sort_home:'',sort_search:'',sort_subs:'',sort_watch:'',theme:'auto',badge:true,reveal:true,btnMark:true,btnHide:true,btnBan:true,btnKeep:true,position:'tl',accent:'red',tools:true,compact:true,fill:true};
 let lastDark;
 function showStats(r){
   if(typeof r.dark==='boolean')lastDark=r.dark;
@@ -9,7 +9,14 @@ function showStats(r){
   get('pauseText').textContent=remaining>0?ftText('Пауза ещё ')+remaining+ftText(' мин. Чтобы продолжить, выберите «Фильтры активны».'):'';
   if(!(remaining>0))get('pause').value='0';
 }
+function syncHome(){
+  get('resumeList').hidden=!!data.hideContinue;
+  if(data.hideContinue)get('continueList').hidden=true;
+  get('savedPanel').hidden=!!data.hideSaved;
+  if(data.hideSaved)get('savedPanel').open=false;
+}
 function renderExtras(){
+  syncHome();
   for(const [k,v] of Object.entries(globals)){
     const el=get(k);
     if(el.type==='checkbox')el.checked=data[k]??v;else el.value=data[k]??v;
@@ -117,6 +124,7 @@ function initExtras(){
   for(const k in globals){
     const el=get(k);
     el.oninput=()=>{
+      if(k==='hideContinue'||k==='hideSaved'){save(k,el.checked);syncHome();return}
         if(k==='resume'&&el.checked&&!data.remember){
           if(!confirm(ftLocale==='ru'?'Для продолжения просмотра нужна локальная история. Включить её?':'Enable local history to save playback positions?')){el.checked=false;return}
           get('remember').checked=true;save('remember',true);

@@ -67,3 +67,21 @@ function rebuild(x){
   for(const row of Object.values(x.ftTotals?.days||{}))all.forEach((_,i)=>all[i]+=row[i]);
   return all;
 }
+
+function releaseParts(tag){
+  const m=/^v(\d+)\.(\d+)\.(\d+)(?:-preview\.(\d+))?$/.exec(tag);
+  return m?[+m[1],+m[2],+m[3],m[4]===undefined?Infinity:+m[4]]:null;
+}
+function compareTags(a,b){
+  const x=releaseParts(a),y=releaseParts(b);
+  for(let i=0;i<4;i++)if(x[i]!==y[i])return x[i]>y[i]?1:-1;
+  return 0;
+}
+function selectRelease(list,preview){
+  return list.filter(r=>!r.draft&&releaseParts(r.tag_name)&&(preview||(!r.prerelease&&!r.tag_name.includes('-'))))
+    .sort((a,b)=>compareTags(b.tag_name,a.tag_name))[0];
+}
+function installedTag(){
+  const m=chrome.runtime.getManifest();
+  return 'v'+(m.version_name||m.version);
+}

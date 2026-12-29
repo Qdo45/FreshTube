@@ -12,6 +12,13 @@
 
 *Illustrative feed with blank video frames. All interface screenshots use synthetic data.*
 
+## 4.0.3 preview
+
+- Open **Settings → Quick buttons** to hide Continue watching and Saved for later independently. Hiding either control preserves entries and recording preferences.
+- Continue watching uses local history and saved positions. Saved for later works without history. Both work with statistics disabled.
+- Open **Settings → Updates** for manual checks, daily notifications and preview releases. Check the installed version and last successful result before downloading. Updates are installed manually.
+- [Preview release and ZIP](https://github.com/Qdo45/FreshTube/releases/tag/v4.0.3-preview.1)
+
 ## 4.0.2 preview
 
 [Download the preview](https://github.com/Qdo45/FreshTube/releases/tag/v4.0.2-preview.1). Open **Continue watching** and enable local history and saved positions to record new checkpoints. Select an unfinished video to open it at the saved time. In Settings, choose which parts of a card to blur. Add spoiler keywords to restrict blurring to matches.

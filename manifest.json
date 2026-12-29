@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "FreshTube",
-  "version": "4.0.2",
+  "version": "4.0.3",
+  "version_name": "4.0.3-preview.1",
   "optional_host_permissions": [
     "https://api.github.com/*"
   ],

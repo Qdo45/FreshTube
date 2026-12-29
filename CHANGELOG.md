@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.0.3 preview 1
+
+- Add independent Home visibility controls for Continue watching and Saved for later.
+- Move the release checker to Settings. Show the installed version and check time. Reset displayed results when switching channels.
+- Compare numeric release versions, skip drafts and suppress downgrade downloads. Schedule checks separately from history cleanup.
+
 ## 4.0.2 preview 1
 
 - Blur thumbnails, titles and channels independently when no spoiler terms are set. With spoiler terms, only matching cards are blurred.

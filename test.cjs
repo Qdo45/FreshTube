@@ -86,3 +86,24 @@ vm.runInNewContext('let playing;\n'+filter.slice(filter.indexOf('async function 
 })().catch(err=>{console.error(err);process.exitCode=1});
 
 
+const workerSource=read('worker');
+const prefs={dailyCheck:true},notifications=[],alarms={};
+const list=[{tag_name:'v3.3.0'},{tag_name:'v4.0.4-preview.2',prerelease:true},{tag_name:'v9.0.0',draft:true},{tag_name:'v4.0.4-preview.10',prerelease:true,assets:[{name:'FreshTube-4.0.4-preview.zip'}]},{tag_name:'v3.12.0'},{tag_name:'invalid'}];
+const updateCtx={chrome:{i18n:{getUILanguage:()=> 'en'},runtime:{getManifest:()=>({version:'4.0.3',version_name:'4.0.3-preview.1'})},alarms:{create:async(k,v)=>alarms[k]=v,clear:async k=>delete alarms[k]},storage:{local:{get:async()=>({...prefs}),set:async p=>Object.assign(prefs,p)}},notifications:{create:async(k,v)=>notifications.push(v)}},AbortSignal,fetch:async()=>({ok:true,json:async()=>list})};
+vm.runInNewContext(['languages','shared'].map(read).join('\n')+'\n'+workerSource.slice(workerSource.indexOf('async function checkRelease'),workerSource.indexOf('chrome.runtime.onInstalled')),updateCtx);
+(async()=>{
+ assert.equal((await updateCtx.checkRelease()).tag,'v3.12.0');
+ assert.equal(notifications.length,0);
+ prefs.previewChannel=true;
+ const result=await updateCtx.checkRelease();
+ assert.equal(result.tag,'v4.0.4-preview.10');
+ assert.equal(result.file,'FreshTube-4.0.4-preview.zip');
+ await updateCtx.checkRelease();assert.equal(notifications.length,1);
+ assert.equal(updateCtx.compareTags('v4.0.3','v4.0.3-preview.1'),1);
+ assert.equal(updateCtx.compareTags('v4.0.3','v4.0.3'),0);
+ await updateCtx.scheduleChecks();assert.equal(alarms.updates.periodInMinutes,1440);
+ prefs.dailyCheck=false;await updateCtx.scheduleChecks();assert.equal(alarms.updates,undefined);
+ updateCtx.fetch=async()=>({ok:false,status:429});
+ assert.equal((await updateCtx.checkRelease()).error,429);
+ console.log('Passed release channel, version ordering, notification, schedule and rate limit tests.');
+})().catch(err=>{console.error(err);process.exitCode=1});

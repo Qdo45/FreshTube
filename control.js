@@ -128,27 +128,48 @@ function initMore(){
   get('reminderPermission').onclick=async e=>{
     e.currentTarget.textContent=await chrome.permissions.request({permissions:['notifications']})?'✓':'×';
   };
+  const current=installedTag(),status=get('checkStatus'),box=get('releaseBox'),button=get('latest');
+  get('installed').textContent=(ru?'Установлено ':'Installed ')+current;
   daily.checked=!!data.dailyCheck;preview.checked=!!data.previewChannel;
-  preview.onchange=()=>save('previewChannel',preview.checked);
+  const prompt=()=>{box.replaceChildren();status.textContent=ru?'Нажмите «Проверить обновления».':'Select Check for updates.'};
+  preview.onchange=()=>{save('previewChannel',preview.checked);prompt()};
+  function display(r){
+    if(!r||r.preview!==preview.checked||!releaseParts(r.tag))return prompt();
+    const cmp=compareTags(r.tag,current);
+    const msg=cmp>0?(ru?'Доступно обновление':'Update available'):cmp===0?(ru?'Установлена последняя версия':'Up to date'):(ru?'Установленная версия новее':'Installed version is newer');
+    status.textContent=msg+' · '+new Date(r.at).toLocaleString(ftLocale);
+    const a=cell('a',r.tag);
+    a.href='https://github.com/Qdo45/FreshTube/releases/tag/'+encodeURIComponent(r.tag);a.target='_blank';a.rel='noopener';
+    box.replaceChildren(a);
+    if(cmp>0&&r.file){
+      const link=cell('a',ru?'Скачать ZIP':'Download ZIP');
+      link.href='https://github.com/Qdo45/FreshTube/releases/download/'+encodeURIComponent(r.tag)+'/'+encodeURIComponent(r.file);
+      link.target='_blank';link.rel='noopener';
+      box.append(' · ',link,'\n',ru?'После замены файлов перезагрузите расширение и вкладки YouTube.':'Reload the extension and YouTube tabs after replacing files.');
+    }
+    if(r.body)box.append('\n',r.body);
+  }
   async function check(auto){
     const req={origins:['https://api.github.com/*']};
     if(auto)req.permissions=['notifications'];
-    if(!await chrome.permissions.request(req)){if(auto)daily.checked=false;return}
-    if(auto)await save('dailyCheck',true);
-    get('releaseBox').textContent='…';
-    const result=await chrome.runtime.sendMessage({type:'checkRelease'});
-    if(result?.tag)display(result);
-    else get('releaseBox').textContent=ru?'Не удалось проверить обновление':'Update check failed';
+    button.disabled=preview.disabled=daily.disabled=true;
+    box.replaceChildren();status.textContent=ru?'Проверяю…':'Checking…';
+    try{
+      if(!await chrome.permissions.request(req)){
+        if(auto)daily.checked=false;
+        status.textContent=ru?'Нет разрешения. Можно открыть GitHub вручную.':'Permission denied. Open GitHub manually.';return;
+      }
+      if(auto)await save('dailyCheck',true);
+      const r=await chrome.runtime.sendMessage({type:'checkRelease'});
+      if(r?.tag)return display(r);
+      if(r?.error==='empty'){status.textContent=ru?'Подходящих выпусков нет':'No matching releases';return}
+      throw Error(typeof r?.error==='number'?'HTTP '+r.error:'');
+    }catch(err){
+      daily.checked=!!data.dailyCheck;
+      status.textContent=(ru?'Проверка не удалась. Откройте GitHub или повторите позже.':'Check failed. Open GitHub or try again later.')+' '+(err.message.startsWith('HTTP ')?err.message:'');
+    }finally{button.disabled=preview.disabled=daily.disabled=false}
   }
-  function display(r){
-    const a=cell('a',r.tag+(r.newer?' ↑':' ✓'));
-    a.href='https://github.com/Qdo45/FreshTube/releases/tag/'+encodeURIComponent(r.tag);a.target='_blank';a.rel='noopener';
-    get('latest').textContent=a.textContent;
-    const download=cell('a',ru?'Скачать ZIP':'Download ZIP');
-    if(r.file){download.href='https://github.com/Qdo45/FreshTube/releases/download/'+encodeURIComponent(r.tag)+'/'+encodeURIComponent(r.file);download.target='_blank';download.rel='noopener'}
-    get('releaseBox').replaceChildren(a,' ',r.file?download:'','\n',ru?'После замены файлов перезагрузите расширение и вкладки YouTube.':'Reload the extension and YouTube tabs after replacing files.','\n',r.body);
-  }
-  if(data.releaseInfo)display(data.releaseInfo);
+  display(data.releaseInfo);
   daily.onchange=()=>daily.checked?check(true):save('dailyCheck',false);
-  get('latest').onclick=e=>{if(e.ctrlKey)return;e.preventDefault();check(false);choose(5);get('categories').children[Array.from(document.querySelectorAll('#panes>details')).indexOf(daily.closest('details'))]?.click()};
+  button.onclick=()=>check(false);
 }

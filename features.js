@@ -2,7 +2,7 @@ const diagnostics={hits:0,misses:0,scans:0,sum:0,last:0,errors:0};
 function diagnose(ms){diagnostics.last=ms;diagnostics.sum+=ms;diagnostics.scans++}
 function diagnosticReport(){
   const {hits,misses,scans,sum,last,errors}=diagnostics;
-  return ['FreshTube 4.0.2',pageOf(location.pathname),'Cards: '+document.querySelectorAll(cards).length,'Hidden: '+total,'Scans: '+scans,'Last / mean (ms): '+last.toFixed(1)+' / '+(sum/Math.max(1,scans)).toFixed(1),'Cache: '+cache.size+' · '+Math.round(100*hits/Math.max(1,hits+misses))+'%','Storage errors: '+errors].join('\n');
+  return ['FreshTube 4.0.3',pageOf(location.pathname),'Cards: '+document.querySelectorAll(cards).length,'Hidden: '+total,'Scans: '+scans,'Last / mean (ms): '+last.toFixed(1)+' / '+(sum/Math.max(1,scans)).toFixed(1),'Cache: '+cache.size+' · '+Math.round(100*hits/Math.max(1,hits+misses))+'%','Storage errors: '+errors].join('\n');
 }
 function featureLayout(active){
   const root=document.documentElement;

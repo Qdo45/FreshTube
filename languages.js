@@ -2596,3 +2596,10 @@ Object.assign(ftStrings,Object.fromEntries(Object.entries({"Отложенные
 
 ftStrings['Размывать превью']=Array(6).fill('Blur thumbnails');
 ftStrings['Без слов антиспойлера размытие действует на все видео. Нажмите на размытый элемент, чтобы открыть его.']=Array(6).fill('Without spoiler keywords, blur applies to all videos. Click a blurred element to reveal it.');
+
+for(const [key,value] of Object.entries({
+  'Скрыть «Продолжить просмотр»':'Hide Continue watching',
+  'Скрыть «Отложенные»':'Hide Saved for later',
+  'Обновления':'Updates',
+  'Включать предварительные версии':'Include preview releases'
+}))ftStrings[key]??=Array(6).fill(value);
