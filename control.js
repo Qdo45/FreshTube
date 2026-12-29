@@ -18,19 +18,40 @@ function initControl(){
   }
   arrange();
   const list=get('continueList');
-  get('resumeList').onclick=async()=>{
-    list.hidden=!list.hidden;
+  const resumeButton=get('resumeList');
+  let revision=0;
+  async function drawResume(){
+    const current=++revision;
     if(list.hidden)return;
+    const ru=ftLocale==='ru';
     const keys=(await storageKeys()).filter(k=>k.startsWith('resume:'));
     const items=Object.entries(await store.get(keys)).filter(([k,v])=>/^resume:[\w-]{11}$/.test(k)&&v.percent<100).sort((a,b)=>b[1].at-a[1].at);
+    if(current!==revision)return;
     list.replaceChildren();
-    if(!items.length)list.textContent=ftText('В этом списке пока нет записей')+' · '+ftText('История просмотров');
+    if(!data.remember||!data.resume){
+      const enable=cell('button',ru?'Включить историю и сохранение позиций':'Enable history and saved positions');
+      list.append(cell('p',ru?'Запись выключена. FreshTube может сохранять историю, названия и позиции видео на этом устройстве.':'Recording is off. FreshTube can save history, titles and positions on this device.'),enable);
+      enable.onclick=async()=>{
+        try{
+          await store.set({remember:true,resume:true});
+          data.remember=data.resume=true;render();drawResume();
+        }catch{enable.textContent=ftText('Ошибка сохранения')}
+      };
+    }else if(data.power===false||data.pauseUntil>Date.now()){
+      list.append(cell('p',ru?'FreshTube приостановлен. Запись позиций временно отключена.':'FreshTube is paused. Positions are not being saved.'));
+    }else if(!items.length)list.append(cell('p',ru?'Запись включена. Начните смотреть обычное видео на YouTube. Здесь появятся незавершённые ролики.':'Recording is on. Start watching a YouTube video to see unfinished videos here.'));
     for(const [k,v] of items){
-      const a=cell('a',v.percent+'% · '+v.title);
+      const sec=Math.floor(v.seconds);
+      const time=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+      const a=cell('a',time+' · '+v.percent+'% · '+v.title);
       a.href='https://www.youtube.com/watch?v='+k.slice(7)+'&t='+v.seconds+'s';
       a.target='_blank';a.rel='noopener';list.append(a);
     }
   };
+  resumeButton.onclick=()=>{list.hidden=!list.hidden;drawResume()};
+  chrome.storage.onChanged.addListener((changes,area)=>{
+    if(area==='local'&&!list.hidden&&Object.keys(changes).some(k=>k.startsWith('resume:')||['power','pauseUntil','remember','resume'].includes(k)))queueMicrotask(drawResume);
+  });
   function draw(){
     const box=get('ruleRows');box.replaceChildren();
     for(const [name,r] of Object.entries(data.channelRules||{})){

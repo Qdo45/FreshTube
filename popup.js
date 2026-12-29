@@ -57,7 +57,10 @@ async function init(){
     };
     if(el.type==='number')el.onchange=()=>{el.value=optionsFor(data,scope)[key]};
   }
-  for(const k of ['menu','remember'])get(k).onchange=e=>save(k,e.target.checked);
+  for(const k of ['menu','remember'])get(k).onchange=e=>{
+    if(k==='remember'&&!e.target.checked){get('resume').checked=false;save('resume',false)}
+    save(k,e.target.checked);
+  };
   get('clear').onclick=async()=>{
     if(!confirm(ftText('Удалить историю FreshTube на этом устройстве? История YouTube сохранится.')))return;
     const keys=(await storageKeys()).filter(k=>/^(seen|resume|date):/.test(k));

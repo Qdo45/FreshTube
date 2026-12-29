@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.0.2 preview 1
+
+- Blur thumbnails, titles and channels independently when no spoiler terms are set. With spoiler terms, only matching cards are blurred.
+- Continue watching now shows recording status, offers explicit local opt-in and updates saved timestamps while open.
+- Save positions every five seconds and on seeking, pausing and leaving the page.
+
 ## 4.0.1 preview 1
 
 - Preserve linked authors in combined metadata rows. Ignore author links when identifying broadcasts.

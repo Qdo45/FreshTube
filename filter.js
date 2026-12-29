@@ -738,6 +738,7 @@ function applyFilters(reuse=false){
   if(data.pauseUntil>Date.now())resumeTimer=setTimeout(refresh,Math.min(3600100,data.pauseUntil-Date.now()+30));
   const o=optionsFor(data,pageOf(location.pathname));
   const active=!paused && !/^\/(feed\/history|playlist|shorts)(\/|$)/.test(location.pathname);
+  document.documentElement.toggleAttribute('data-ft-blurpreview',active&&!!(data.blurPreview||o.spoilers.trim()||o.groups.trim()));
   layoutOptions(document.documentElement,active);featureLayout(active);
   if(!o.perChannel&&!o.inRow&&!peeking && !full && active && !unifiedSubs() && !o.duplicates && dirty.size){patchCards(o);return}
   full=false;dirty.clear();
@@ -948,6 +949,7 @@ chrome.runtime.onMessage.addListener((msg,from,reply)=>{
 let playing=null;
 chrome.storage.onChanged.addListener((changes,area)=>{
   if(area!=='local')return;
+  if(['blurTitle','blurChannel','blurPreview','base','home','subs','watch','search'].some(k=>k in changes))revealed.clear();
   if(changes.language){ftLanguage(changes.language.newValue);closeTools();keepButton.remove()}
   let changed=false;
   const threshold=Math.max(1,optionsFor(data,pageOf(location.pathname)).threshold);
@@ -1018,7 +1020,7 @@ document.addEventListener('visibilitychange',visibility);
 visibility();
 async function record(e){
   const v=e.target;
-  if(data.power===false||data.pauseUntil>Date.now()||(!data.remember&&data.collectStats===false)||location.pathname!=='/watch'||!v.matches('video.html5-main-video')||!Number.isFinite(v.duration)||v.duration<=0||v.currentTime<1)return;
+  if(data.power===false||data.pauseUntil>Date.now()||(!data.remember&&data.collectStats===false)||location.pathname!=='/watch'||!v.matches?.('video.html5-main-video,#movie_player video')||!Number.isFinite(v.duration)||v.duration<=0||v.currentTime<1)return;
   const player=v.closest('#movie_player');
   if(!player||player.matches('.ad-showing,.ad-interrupting'))return;
   const id=new URL(location.href).searchParams.get('v');
@@ -1051,9 +1053,9 @@ async function record(e){
   const state=playing;
   await state.loaded;
   if(state!==playing||!data.remember||data.power===false||data.pauseUntil>Date.now())return;
-  if(data.resume&&(e.type!=='timeupdate'||state.lastSec==null||Math.abs(state.lastSec-v.currentTime)>=15)){
+  if(data.resume&&(e.type!=='timeupdate'||state.lastSec==null||Math.abs(state.lastSec-v.currentTime)>=5)){
     state.lastSec=Math.floor(v.currentTime);
-    try{await chrome.storage.local.set({['resume:'+id]:{at:Date.now(),title:(document.querySelector('ytd-watch-metadata h1')?.textContent||id).trim().slice(0,240),seconds:state.lastSec,percent}})}
+    try{await chrome.storage.local.set({['resume:'+id]:{at:Date.now(),title:(document.querySelector('ytd-watch-flexy:not([hidden]) ytd-watch-metadata h1,#above-the-fold h1')?.textContent||document.title.replace(/ - YouTube$/,'')||id).trim().slice(0,240),seconds:state.lastSec,percent}})}
     catch{notice(ftText('Не удалось записать историю'))}
   }
   if(data.power===false||percent<=state.percent||!data.remember||data.pauseUntil>Date.now())return;
@@ -1071,7 +1073,13 @@ async function record(e){
   }
   catch{if(playing===state){playing=null;notice(ftText('Не удалось записать историю'))}}
 }
-for(const type of ['timeupdate','ended','pause','seeked'])document.addEventListener(type,record,true);
+function checkpoint(){
+  const target=document.querySelector('#movie_player video.html5-main-video');
+  if(target&&data.remember&&data.resume)record({target,type:'checkpoint'});
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint()});
+window.addEventListener('pagehide',checkpoint);
+for(const type of ['timeupdate','ended','pause','seeked','playing'])document.addEventListener(type,record,true);
 
 
 

@@ -58,3 +58,31 @@ assert.equal(part('3 days ago').type,'date');
 assert.equal(part('24 LIVE TV'),null);
 `,ctx);
 console.log('Passed mixed metadata checks.');
+const checkpoints={};
+const playback={URL,
+  location:{pathname:'/watch',href:'https://www.youtube.com/watch?v=abcdefghijk'},
+  document:{querySelector:()=>null,title:'Sample - YouTube'},
+  data:{power:true,remember:true,resume:true,collectStats:false},
+  chrome:{storage:{local:{get:async()=>({}),set:async patch=>Object.assign(checkpoints,patch)}}},
+  optionsFor:()=>({threshold:90}),pageOf:()=> 'watch'
+};
+vm.runInNewContext('let playing;\n'+filter.slice(filter.indexOf('async function record('),filter.indexOf('function checkpoint(')),playback);
+(async()=>{
+ const target={matches:()=>true,duration:200,currentTime:110,closest:()=>({matches:()=>false})};
+ const event=type=>playback.record({type,target});
+ const saved=()=>checkpoints['resume:abcdefghijk'];
+ await event('timeupdate');
+ assert.equal(saved().seconds,110);
+ assert.equal(saved().title,'Sample');
+ target.currentTime=41;
+ await event('seeked');
+ assert.equal(saved().seconds,41);
+ assert.equal(checkpoints['seen:abcdefghijk'],55);
+ target.currentTime=43;await event('pause');assert.equal(saved().seconds,43);
+ target.currentTime=49;await event('timeupdate');assert.equal(saved().seconds,49);
+ playback.data.remember=false;target.currentTime=60;await event('pause');assert.equal(saved().seconds,49);
+ playback.data.remember=true;target.closest=()=>({matches:()=>true});await event('pause');assert.equal(saved().seconds,49);
+ console.log('Passed playback checkpoints, backward seeks, pause, privacy and ad checks.');
+})().catch(err=>{console.error(err);process.exitCode=1});
+
+

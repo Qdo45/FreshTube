@@ -12,6 +12,10 @@
 
 *Illustrative feed with blank video frames. All interface screenshots use synthetic data.*
 
+## 4.0.2 preview
+
+[Download the preview](https://github.com/Qdo45/FreshTube/releases/tag/v4.0.2-preview.1). Open **Continue watching** and enable local history and saved positions to record new checkpoints. Select an unfinished video to open it at the saved time. In Settings, choose which parts of a card to blur. Add spoiler keywords to restrict blurring to matches.
+
 ## 4.0.1 preview
 
 Use the [preview release](https://github.com/Qdo45/FreshTube/releases/tag/v4.0.1-preview.1) to test the changes. The extension version in Opera is 4.0.1.
