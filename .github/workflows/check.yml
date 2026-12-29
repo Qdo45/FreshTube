@@ -5,6 +5,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -14,8 +15,13 @@ jobs:
           node-version: 22
       - run: node test.cjs
       - run: for file in *.js; do node --check "$file"; done
+      - name: Install Chromium Headless Shell
+        run: npx --yes playwright@1.58.2 install --with-deps chromium --only-shell
       - name: Run offline Chromium regression tests
-        run: python3 browser_test.py
+        run: |
+          CHROME_BIN=$(find "$HOME/.cache/ms-playwright" -type f -executable -name chrome-headless-shell | head -n 1)
+          test -n "$CHROME_BIN"
+          CHROME_BIN="$CHROME_BIN" python3 browser_test.py
       - uses: actions/upload-artifact@v4
         with:
           name: FreshTube
@@ -26,4 +32,5 @@ jobs:
             *.css
             icon*.png
             LICENSE
+
 
