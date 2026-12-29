@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.0.1 preview 1
+
+- Preserve linked authors in combined metadata rows. Ignore author links when identifying broadcasts.
+- Check availability badges independently of video titles. Keep live filtering active when watch history expires.
+- Add optional impression rules, timed saves, page grid overrides, interface controls and release notifications.
+- Improve resume checkpoints after seeking backward, legacy backup handling and consecutive channel limits.
+
 ## 4.0.0 preview
 
 - New profile limits for duration, age, views and channel repetition. Unknown numbers pass through.

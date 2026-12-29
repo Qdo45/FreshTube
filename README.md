@@ -12,6 +12,16 @@
 
 *Illustrative feed with blank video frames. All interface screenshots use synthetic data.*
 
+## 4.0.1 preview
+
+Use the [preview release](https://github.com/Qdo45/FreshTube/releases/tag/v4.0.1-preview.1) to test the changes. The extension version in Opera is 4.0.1.
+
+- **Views and dates** can be hidden separately, including when a channel shares their row.
+- **Filters** include allowed title words, writing systems, limited regular expressions, repeat windows and impression counts. A card counts once per navigation after at least one second at 50% visibility. Unknown metrics pass through.
+- **Settings** offers separate grid sizes for Home and Subscriptions, optional player and feed controls, local retention limits and diagnostics. Some translations fall back to English.
+- **Card menu** adds a saved list with folders, pinning and timed hiding. Enable reminder notifications in Settings to receive desktop alerts.
+- **Updates** can include previews. Daily checks require opt-in. To update an unpacked installation, replace files in the same folder, reload FreshTube and refresh open YouTube tabs.
+
 ## 4.0 preview
 
 **Testing build.** The screenshots and instructions below describe the preview. Use Code → Download ZIP to try this branch. Back up your existing settings before upgrading. Keep the stable installation disabled while testing a second copy.
@@ -84,7 +94,7 @@ A card counts once per page visit. A Shorts shelf counts as one card. The watche
 
 ## Privacy
 
-FreshTube requests the **storage** permission and injects its content script on desktop YouTube. It uses local browser storage for preferences, lists, counters, manual marks and optional viewing progress. Some list entries include video IDs and titles. FreshTube has no analytics server.
+FreshTube requests the **storage** and **alarms** permissions and injects its content script on desktop YouTube. It uses local browser storage for preferences, lists, counters, manual marks and optional viewing progress. Some list entries include video IDs and titles. FreshTube has no analytics server.
 
 - **JSON backups are private.** They can contain viewing history, lists and titles. Do not attach them to public issues. Import merges saved progress and marks, and applies the supplied preferences.
 - CSV reports contain aggregate metrics without video titles.

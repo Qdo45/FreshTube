@@ -17,7 +17,7 @@ function render(){
 async function stats(){
   try{
     const r=await chrome.tabs.sendMessage(tabId,'stats');
-    activePage=r.page||'base';showStats(r);chart(r);
+    get('diagnostic').textContent=r.diagnostics||'—';activePage=r.page||'base';showStats(r);chart(r);
     get('stats').textContent=r.total;
     get('connection').textContent=r.peeking?ftText('На YouTube временно показаны скрытые ролики'):'';
   }catch{activePage='base';showStats({});chart({});get('stats').textContent='—';get('connection').textContent=ftText('Откройте или обновите вкладку YouTube')}
@@ -46,7 +46,7 @@ async function init(){
     location.reload();
   };
   for(const [key,name] of Object.entries(pages))get('scope').add(new Option(name,key));
-  initExtras();initDashboard();initUI();initFinder();initControl();render();showUsage();
+  initExtras();initDashboard();initUI();initFinder();initControl();initMore();render();showUsage();
   get('scope').onchange=e=>{scope=e.target.value;render()};
   get('custom').onchange=e=>{save(scope,e.target.checked?optionsFor(data,'base'):null);render()};
   for(const key in defaults){
@@ -71,6 +71,7 @@ async function init(){
     if(area!=='local')return;
     let update=false;
     for(const [key,c] of Object.entries(changes)){
+      if(key.startsWith('exposure:'))continue;
       if(key==='ftTotals'||key.startsWith('ftDay:')){
         if(c.newValue===undefined)delete data[key];else data[key]=c.newValue;
         queueDashboard();continue;

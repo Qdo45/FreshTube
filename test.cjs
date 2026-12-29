@@ -47,3 +47,14 @@ chrome.storage={local:{get:async()=>structuredClone(local),set:async o=>Object.a
 })()
 `.replace('const data={},','let data={},'),{...ctx,console,structuredClone,setTimeout(){}});
 
+vm.runInNewContext(read('metadata')+`
+const part=(textContent,link=false)=>classifyPart({textContent,closest:()=>false,querySelector:()=>link});
+assert.equal(part('IGM',true),null);
+assert.equal(part('2,7 млн',true),null);
+assert.equal(part('41 тыс.').value,41000);
+assert.equal(part('2,7 млн').value,2700000);
+assert.equal(part('1 дн. назад').type,'date');
+assert.equal(part('3 days ago').type,'date');
+assert.equal(part('24 LIVE TV'),null);
+`,ctx);
+console.log('Passed mixed metadata checks.');

@@ -7,3 +7,7 @@ FreshTube reads cards and playback progress on www.youtube.com. It stores prefer
 - Detailed statistics is opt-in. It stores daily channel and keyword counts, activity by hour and approximate playback metrics. Disable it to stop collection. Reset statistics to delete counters. A shorter retention setting removes older daily records.
 - Backup JSON includes settings, rules, marks, aggregate statistics and history. It excludes resume records and detailed statistics. Retention is controlled locally. CSV contains aggregate metrics. Keep exports private.
 - Check releases can request optional access to api.github.com to read the latest public release. The request sends no browsing history or settings. GitHub receives normal connection metadata. No automatic code download occurs.
+
+- Alarms run local maintenance and timed reminders. Desktop notifications are optional. Daily GitHub checks are off by default and use the same release endpoint as manual checks.
+- Repeat filters store video IDs, display counts and last display times locally. Maintenance retains up to 5,000 impression records. Clear impressions separately from playback history. Saved items can include titles, folders and reminder times.
+Backups exclude saved-for-later entries, impressions and update preferences. Restoring a backup keeps your current history limits.

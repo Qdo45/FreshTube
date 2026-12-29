@@ -110,3 +110,5 @@ main>footer{margin-top:6px}
 #finder{min-width:65px}
 nav button,#categories button,.box button{overflow-wrap:anywhere;white-space:normal}
 a{color:var(--accent)} #continueList a{display:block;padding:7px} #rules input[type=number]{width:90px} #ruleRows,#insights{overflow-wrap:anywhere} #rules details{min-width:0} #rules details label{gap:6px}
+
+#diagnostic,#releaseBox{white-space:pre-wrap;overflow-wrap:anywhere;max-height:210px;overflow:auto}#laterList .row{padding-block:6px}#laterList a{flex:1;overflow-wrap:anywhere}#laterList input{max-width:100px}

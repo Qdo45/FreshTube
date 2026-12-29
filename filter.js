@@ -13,7 +13,7 @@ function countCard(el,identity){
   if(prior!==identity){
     if(data.detailsStats&&prior!=='-'&&identity!=='-'){
       if(identity==='-'||!identity)return;
-      if(recentIds.has(identity))detail('activity','repeat');
+      if(recentIds.has(identity)||data['exposure:'+identity]?.count>0)detail('activity','repeat');
       else if(!data['date:'+identity])detail('activity','new');
       recentIds.add(identity);if(recentIds.size>5000)recentIds.delete(recentIds.keys().next().value);
     }
@@ -85,9 +85,10 @@ function sortValue(el,mode){
   let value=null;
   if(item.id && !item.url?.pathname.startsWith('/shorts/')){
     if(mode==='title')value=item.title||null;
+    else if(!['short','long'].includes(mode)&&(value=readMetric(el,mode))!==null)return value;
     else{
       const selector=mode==='short'||mode==='long'?'#time-status,ytd-thumbnail-overlay-time-status-renderer,yt-thumbnail-badge-view-model,yt-badge-shape,.yt-badge-shape__text,#length':'#metadata-line,.yt-content-metadata-view-model__metadata-row,.ytContentMetadataViewModelMetadataRow,#video-info,.metadata-snippet-container';
-      const text=Array.from(el.querySelectorAll(selector),n=>n.textContent).join(' | ')+' | '+(el.querySelector('#video-title[aria-label],a[href*="/watch?"][aria-label]')?.getAttribute('aria-label')||'');
+      const text=Array.from(el.querySelectorAll(selector),n=>n.textContent).join(' | ')+(['short','long'].includes(mode)?'':' | '+(el.querySelector('#video-title[aria-label],a[href*="/watch?"][aria-label]')?.getAttribute('aria-label')||''));
       if(mode==='recent'||mode==='old'){
         const parts=Array.from(el.querySelectorAll('#metadata-line span,.yt-content-metadata-view-model__metadata-text,.ytContentMetadataViewModelMetadataText,#published-time-text,yt-formatted-string.published-time-text'),node=>node.textContent);
         value=metric(parts.join(' | '),mode)??metric(text,mode);
@@ -470,12 +471,14 @@ function track(el,item,o){
 }
 function evaluate(el,o,saveEntry=true){
   let entry=cache.get(el);
+  diagnostics[entry?'hits':'misses']++;
   if(!entry){
+    if(data.hideViews||data.hideDate)markMetadata(el);
     const item=info(el);
     entry={item,reason:blocked(el,o,item)};
     if(saveEntry)retain(el,entry);
   }
-  if(!entry.reason)track(el,entry.item,o);
+  if(!entry.reason){track(el,entry.item,o);trackExposure(el,entry.item,o)}
   return entry;
 }
 function patchCards(o){
@@ -520,9 +523,14 @@ function blocked(el,o,item=info(el)){
   const post=el.matches(posts)||el.querySelector(posts);
   if(post && o.posts)return 'Публикации';
   if(!o.showShorts && (url?.pathname.startsWith('/shorts/')||el.matches('ytd-reel-item-renderer,ytm-shorts-lockup-view-model,ytm-shorts-lockup-view-model-v2')))return "Shorts";
-  if(o.words && lines(o.words).some(w=>title.toLowerCase().includes(w)))return "Стоп-слова";
+  if(item.id&&!url?.pathname.startsWith('/shorts/')){
+    if(data['later:'+id]?.until>Date.now())return 'Скрыты вручную';
+    if(data['later:'+id]?.pinned||[...ruleLines(o.allowWords)].some(w=>title.toLowerCase().includes(w)))return false;
+    if(customBlock(item,o))return 'Стоп-слова';
+  }
+  if(o.words && [...ruleLines(o.words)].some(w=>title.toLowerCase().includes(w)))return "Стоп-слова";
   if(post||rule==='always')return false;
-  if(o.knownOnly&&item.channel&&data.knownChannels?.includes(item.channel))return 'Каналы';
+  if(o.knownOnly&&item.channel&&[...item.namesSet].some(n=>data.knownChannels?.includes(n)))return 'Каналы';
   const extra=advancedReason(el,o,item,rule);
   if(extra)return extra;
   const list=url?.searchParams.get('list')||'';
@@ -532,14 +540,18 @@ function blocked(el,o,item=info(el)){
   if(rule!=='repeat' && !matchesChannel(data.favorites,item) && o.enabled && !(id && data['keep:'+id])){
     let progress=id && data["mark:"+id]?100:data.remember && id ? (watched.get(el)===id?100:data['seen:'+id]||0) : 0;
     for(const bar of el.querySelectorAll(bars))if(bar.style.width.endsWith('%'))progress=Math.max(progress,parseFloat(bar.style.width));
-    if(data.remember&&o.expire&&id&&!data['mark:'+id]&&data['date:'+id]&&Date.now()-data['date:'+id]>86400000*o.expire)return false;
-    if(progress>0 && progress>=o.threshold)return "Просмотренные";
+    const expired=data.remember&&o.expire&&id&&!data['mark:'+id]&&data['date:'+id]&&Date.now()-data['date:'+id]>86400000*o.expire;
+    if(!expired && progress>0 && progress>=o.threshold)return "Просмотренные";
   }
   if(!(o.replays||o.live||o.upcoming||o.premieres||o.scheduled||rule==="offline"))return false;
-  const meta=Array.from(el.querySelectorAll('#metadata-line,#metadata-line span,.yt-content-metadata-view-model__metadata-row,.ytContentMetadataViewModelMetadataRow,yt-badge-shape,ytd-badge-supported-renderer,ytd-thumbnail-overlay-time-status-renderer,#upcoming-event-text,yt-thumbnail-badge-view-model,yt-formatted-string#published-time-text'),n=>n.textContent+' '+(n.getAttribute('aria-label')||'')).join(' | ').replace(/\s+/g,' ');
+  const meta=Array.from(el.querySelectorAll('#metadata-line,#metadata-line span,.yt-content-metadata-view-model__metadata-row,.ytContentMetadataViewModelMetadataRow,yt-badge-shape,ytd-badge-supported-renderer,ytd-thumbnail-overlay-time-status-renderer,#upcoming-event-text,yt-thumbnail-badge-view-model,yt-formatted-string#published-time-text'),n=>{
+    if(n.closest('a[href^="/@"],ytd-channel-name,#channel-name'))return '';
+    if(!n.querySelector('a'))return n.textContent+' '+(n.getAttribute('aria-label')||'');
+    const copy=n.cloneNode(true);copy.querySelectorAll('a,ytd-channel-name,#channel-name').forEach(a=>a.remove());return copy.textContent;
+  }).join(' | ').replace(/\s+/g,' ');
   const upcoming=el.querySelector('[overlay-style="UPCOMING"],ytd-toggle-button-renderer #notification-button')||/запланирован|премьера (?:состоится|через|в |сегодня|завтра)|напомнить|заплановано|прем’єра|estreno|première prévue|premiere am|estreia|scheduled for|premieres |notify me|upcoming/i.test(meta);
   if(upcoming)return (o.upcoming||(/premi|прем|estreno|estreia/i.test(meta)?o.premieres:o.scheduled)) && "Премьеры";
-  if(/diffusé en direct|emitido en directo|transmitido ao vivo|gestreamt|трансляція завершилася/i.test(meta))return o.replays && 'Записи эфиров';
+  if(/streamed (?:live )?|трансляция (?:закончилась|завершилась|состоялась|шла)|запись (?:эфира|трансляции)|эфир состоялся|была трансляция|diffusé en direct|emitido en directo|transmitido ao vivo|gestreamt|трансляція завершилася/i.test(meta))return o.replays && 'Записи эфиров';
   if(el.querySelector('[overlay-style="LIVE"],.badge-style-type-live-now,.yt-badge-shape--thumbnail-live')||/в ефірі|en directo|en direct\b|ao vivo|в эфире|сейчас смотрят|прямой эфир|\blive\b| watching\b/i.test(meta.replace(/streamed live/ig,'')))return (o.live||rule==="offline") && "Эфиры";
 
   if(o.replays && /streamed (?:live )?|трансляция (?:закончилась|завершилась|состоялась|шла)|запись (?:эфира|трансляции)|эфир состоялся|была трансляция/i.test(meta))return 'Записи эфиров';
@@ -610,9 +622,9 @@ function restorePosition(anchors){
 }
 function scan(reuse=false){
   if(!ready||document.hidden){pending=false;return}
-  const anchors=capturePosition();
+  const started=performance.now();const anchors=capturePosition();
   applyFilters(reuse);
-  restorePosition(anchors);
+  restorePosition(anchors);diagnose(performance.now()-started);
 }
 
 const keepButton=document.createElement('button');
@@ -726,7 +738,7 @@ function applyFilters(reuse=false){
   if(data.pauseUntil>Date.now())resumeTimer=setTimeout(refresh,Math.min(3600100,data.pauseUntil-Date.now()+30));
   const o=optionsFor(data,pageOf(location.pathname));
   const active=!paused && !/^\/(feed\/history|playlist|shorts)(\/|$)/.test(location.pathname);
-  layoutOptions(document.documentElement,active);
+  layoutOptions(document.documentElement,active);featureLayout(active);
   if(!o.perChannel&&!o.inRow&&!peeking && !full && active && !unifiedSubs() && !o.duplicates && dirty.size){patchCards(o);return}
   full=false;dirty.clear();
   for(const el of cache.keys())if(!el.isConnected)cache.delete(el);
@@ -886,6 +898,7 @@ function showTools(el){
     add('btnBan',ftText('Заблокировать канал · ')+channel,'banned',append);
   }
   add('btnKeep',data['keep:'+id]?ftText('Снять исключение для ролика'):ftText('Не скрывать после просмотра'),'keep:'+id,true);
+  if(data.moreActions&&!info(el).url?.pathname.startsWith('/shorts/'))addMenu(el,toolsBox);
   if(!toolsBox.children.length)return;
   current=el;
   placeTools(el,box);
@@ -930,7 +943,7 @@ function invalidate(){
 }
 function refresh(){invalidate();schedule()}
 chrome.runtime.onMessage.addListener((msg,from,reply)=>{
-  if(msg==='stats')reply({total,counts,peeking,dark:document.documentElement.hasAttribute("dark"),page:pageOf(location.pathname)});
+  if(msg==='stats')reply({diagnostics:diagnosticReport(),total,counts,peeking,dark:document.documentElement.hasAttribute("dark"),page:pageOf(location.pathname)});
 });
 let playing=null;
 chrome.storage.onChanged.addListener((changes,area)=>{
@@ -939,10 +952,12 @@ chrome.storage.onChanged.addListener((changes,area)=>{
   let changed=false;
   const threshold=Math.max(1,optionsFor(data,pageOf(location.pathname)).threshold);
   for(const [key,c] of Object.entries(changes)){
+    if(key==='releaseInfo'||key==='lastCheck')continue;
     if(/^(resume|detail):/.test(key))continue;
     if(key==='ftTotals'||key.startsWith('ftDay:')||key.startsWith('meta:'))continue;
     if(key==='foldYou'||key==='foldSubs')manualGuide.delete(key);
     if(['foldYou','foldSubs','power'].includes(key))queueChrome();
+    if(key.startsWith('exposure:')&&c.newValue){data[key]=c.newValue;continue}
     if(key.startsWith('date:')){if(c.newValue)data[key]=c.newValue;else delete data[key];continue}
     if(key.startsWith('seen:')){
       if(playing?.key===key)playing.percent=c.newValue||0;
@@ -952,7 +967,7 @@ chrome.storage.onChanged.addListener((changes,area)=>{
     if(data[key]!==c.newValue)changed=true;
     if(c.newValue===undefined)delete data[key];else data[key]=c.newValue;
   }
-  if(changes.channelRules)scheduleExpiry();if(changed&&!document.hidden)refresh();
+  if(changes.channelRules||Object.keys(changes).some(k=>k.startsWith('later:')))scheduleExpiry();if(changed&&!document.hidden)refresh();
 });
 preferences(false).then(d=>{data=d;scheduleExpiry();ftLanguage(d.language);ready=true;queueChrome();if(!document.hidden)refresh()});
 document.addEventListener('yt-navigate-finish',refresh);
@@ -1026,6 +1041,7 @@ async function record(e){
   if(percent>=90&&data.collectStats!==false&&sessionWatch!==id){
     sessionWatch=id;sendMetric({play:true});
   }
+  if(percent>=90&&data.autoRemove&&data['later:'+id]&&!data['later:'+id].pinned)chrome.storage.local.remove('later:'+id);
   if(!data.remember)return;
   if(playing?.key!==key){
     const state={key,percent:0};
@@ -1034,15 +1050,20 @@ async function record(e){
   }
   const state=playing;
   await state.loaded;
+  if(state!==playing||!data.remember||data.power===false||data.pauseUntil>Date.now())return;
+  if(data.resume&&(e.type!=='timeupdate'||state.lastSec==null||Math.abs(state.lastSec-v.currentTime)>=15)){
+    state.lastSec=Math.floor(v.currentTime);
+    try{await chrome.storage.local.set({['resume:'+id]:{at:Date.now(),title:(document.querySelector('ytd-watch-metadata h1')?.textContent||id).trim().slice(0,240),seconds:state.lastSec,percent}})}
+    catch{notice(ftText('Не удалось записать историю'))}
+  }
   if(data.power===false||percent<=state.percent||!data.remember||data.pauseUntil>Date.now())return;
   const threshold=optionsFor(data,pageOf(location.pathname)).threshold;
   if(e.type==='timeupdate'&&state.percent&&percent<100&&Math.floor(percent/5)===Math.floor(state.percent/5)&&!(state.percent<threshold&&percent>=threshold))return;
   state.percent=percent;
   try{
     const patch={[key]:percent,['date:'+id]:Date.now()};
-    if(data.resume)patch['resume:'+id]={at:Date.now(),title:(document.querySelector('ytd-watch-metadata h1')?.textContent||id).trim().slice(0,240),seconds:Math.floor(v.currentTime),percent};
     const owner=document.querySelector('ytd-watch-metadata #owner a[href^="/@"]');
-    if(owner&&Object.keys(pages).some(k=>data[k]?.knownOnly)){
+    if(owner&&data.remember){
       const handle=decodeURIComponent(owner.pathname.slice(1)).toLowerCase();
       if(!data.knownChannels?.includes(handle))patch.knownChannels=[...(data.knownChannels||[]),handle].slice(-3000);
     }
@@ -1050,7 +1071,7 @@ async function record(e){
   }
   catch{if(playing===state){playing=null;notice(ftText('Не удалось записать историю'))}}
 }
-for(const type of ['timeupdate','ended','pause'])document.addEventListener(type,record,true);
+for(const type of ['timeupdate','ended','pause','seeked'])document.addEventListener(type,record,true);
 
 
 

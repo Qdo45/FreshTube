@@ -9,7 +9,7 @@
 <div class="box"><label>Скрывать просмотренные<input type="checkbox" id="quickSeen"></label><label>Скрывать Shorts<input type="checkbox" id="quickShorts"></label><label>Скрывать прямые эфиры<input type="checkbox" id="quickLive"></label></div>
 </div><div><h2>Быстрый доступ</h2><p>Перейти к настройкам</p><div id="shortcuts" class="box"><button data-jump="sort_subs">Сортировка подписок</button><button data-jump="tools">Кнопки на превью</button><button data-jump="foldYou">Боковое меню</button></div></div></div><label>Пауза<select id="pause"><option value="0">Фильтры активны</option><option value="5">5 минут</option><option value="15">15 минут</option><option value="60">60 минут</option></select></label>
 <p id="pauseText"></p>
-<div class="row"><button id="snooze">Быстрая пауза</button><button id="resumeList">Продолжить просмотр</button><a id="latest" target="_blank" rel="noopener" href="https://github.com/Qdo45/FreshTube/releases/latest">Проверить обновления</a></div><div id="continueList" hidden></div><p id="connection"></p></section>
+<div class="row"><button id="snooze">Быстрая пауза</button><button id="resumeList">Продолжить просмотр</button><a id="latest" target="_blank" rel="noopener" href="https://github.com/Qdo45/FreshTube/releases/latest">Проверить обновления</a></div><details><summary>Отложенные</summary><input type="search" id="laterQuery" placeholder="Поиск"><select id="laterFolder"></select><select id="laterSort"><option value="new">Сначала новые</option><option value="old">Сначала старые</option></select><div id="laterList"></div></details><div id="continueList"  hidden></div><p id="connection"></p></section>
 <section hidden><h2>Фильтры</h2><label>Настройки для<select id="scope"></select></label>
 <label id="customRow" hidden>Свои фильтры для раздела<input type="checkbox" id="custom"></label>
 <p id="hint"></p>
@@ -45,7 +45,12 @@
 <label>Не ограничивать избранное<input type="checkbox" id="spareFavorites"></label>
 <label>Возвращать через, дней<select id="expire"><option value="0">—</option><option value="30">30</option><option value="90">90</option><option value="180">180</option><option value="365">365</option></select></label>
 <label>Антиспойлер до<input type="date" id="spoilerEnd"></label>
-<label>Знакомые каналы<input type="checkbox" id="knownOnly"></label></details></fieldset>
+<label>Знакомые каналы<input type="checkbox" id="knownOnly"></label></details><details><summary>Рекомендации</summary>
+<label>Разрешённые слова<textarea id="allowWords"></textarea></label>
+<label>Регулярные выражения<textarea id="patterns" maxlength="800"></textarea></label>
+<label>Скрыть заголовки<select id="titleScript"><option value="">—</option><option value="Latin">Latin</option><option value="Cyrillic">Кириллица</option><option value="Han">漢字</option><option value="Arabic">العربية</option></select></label>
+<label>Скрывать после показов<input id="impressions" type="number" min="0"></label>
+<label>Скрывать повторно, дней<input id="recentDays" type="number" min="0"></label></details></fieldset>
 </section>
 <section hidden><h2>Избранное</h2><p>Каналы проходят обычные фильтры. Исключения для роликов отменяют только скрытие по просмотру.</p><details><summary>Правила каналов</summary><input id="authorRule" placeholder="Название канала или @имя" maxlength="160"><select id="ruleMode"><option value="ban">Заблокировать канал</option><option value="always">Всегда показывать</option><option value="day">Только за сутки</option><option value="offline">Без эфиров</option><option value="repeat">Разрешить повторы</option><option value="long">От 30 минут</option></select><label>Дней<select id="ruleDays"><option value="0">Без срока</option><option>1</option><option>7</option><option>30</option></select></label><button id="applyRule">Добавить</button><div id="ruleRows"></div></details><div id="listFav"></div></section>
 <section hidden><h2>Блокировки</h2><p>Здесь собраны общие блокировки и ручные отметки. Каналы для отдельных разделов задаются в фильтрах.</p><div id="listBan"></div></section>
@@ -76,7 +81,7 @@
 <label>Единая лента подписок<input type="checkbox" id="unifiedSubs"></label><label>Подписки<select id="sort_subs"></select></label>
 <label>Рекомендации<select id="sort_watch"></select></label>
 <p>В единой ленте «Автоматически» означает сначала новые, без повторов и разделителей. Эфиры наверху, видео без даты в конце. При отключении действует общая сортировка.</p><p>Сортируются загруженные видео внутри каждой ленты. Даты и просмотры берутся из подписей YouTube. Карточки без данных остаются на своих местах. Очередь плеера не меняется.</p></details>
-<details><summary>Быстрые кнопки</summary><div id="quickConfig"></div></details><details><summary>Сетка</summary><label>Карточек в строке<select id="cols"><option value="0">—</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label>
+<details><summary>Быстрые кнопки</summary><div id="quickConfig"></div></details><details><summary>Сетка</summary><label>Главная<select id="homeCols"><option value="0">—</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><label>Подписки<select id="subsCols"><option value="0">—</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label><label>Карточек в строке<select id="cols"><option value="0">—</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></label>
 <label>Интервал, px<select id="space"><option value="0">—</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option><option value="24">24</option></select></label>
 <label>Скругление, px<select id="rounding"><option value="0">—</option><option value="1">1</option><option value="4">4</option><option value="8">8</option><option value="12">12</option><option value="16">16</option><option value="20">20</option></select></label>
 <label>Размер текста, px<select id="fontSize"><option value="0">—</option><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option></select></label>
@@ -110,13 +115,14 @@
 <label>Свернуть «Подписки» при загрузке<input type="checkbox" id="foldSubs"></label>
 <p>Стрелка раскрывает список до перезагрузки страницы.</p>
 <label>Убрать Shorts из бокового меню<input type="checkbox" id="menu"></label>
-</details><details><summary>История просмотров</summary><label>Хранить статистику, дней<select id="retention"><option value="0">—</option><option value="30">30</option><option value="90">90</option><option value="180">180</option><option value="365">365</option></select></label>
+</details><details><summary>История просмотров</summary><label>Срок истории, дней<select id="historyDays"><option value="0">—</option><option value="30">30</option><option value="90">90</option><option value="180">180</option><option value="365">365</option></select></label><label>Лимит записей<select id="historyCap"><option value="0">—</option><option value="500">500</option><option value="1000">1000</option><option value="5000">5000</option><option value="10000">10000</option></select></label><button id="forgetShows">Очистить показы</button><label>Хранить статистику, дней<select id="retention"><option value="0">—</option><option value="30">30</option><option value="90">90</option><option value="180">180</option><option value="365">365</option></select></label>
 <label>Сохранять названия и позиции<input type="checkbox" id="resume"></label>
 <label>Подробная статистика на устройстве<input type="checkbox" id="detailsStats"></label>
 <output id="capacity"></output><label>Запоминать просмотр на устройстве<input type="checkbox" id="remember"></label>
 <p>Для обычных видео сохраняются ID и самый дальний момент просмотра в процентах. Перемотка учитывается. При отключении записи история перестаёт применяться.</p>
 <footer><small id="size"></small><button id="clear">Очистить историю</button></footer></details>
-<details id="transfer"><summary>Резервная копия</summary>
+<details><summary>Элементы YouTube</summary><label>Скрывать комментарии<input type="checkbox" id="comments"></label><label>Скрывать похожие видео<input type="checkbox" id="side"></label><label>Скрывать конечные заставки<input type="checkbox" id="end"></label><label>Скрывать подсказки плеера<input type="checkbox" id="hints"></label><label>Скрывать предложения Premium<input type="checkbox" id="premium"></label><label>Скрывать каналы в поиске<input type="checkbox" id="recommended"></label><label>Отключить превью в ленте<input type="checkbox" id="previews"></label><label>Меню на карточках<input type="checkbox" id="moreActions"></label><label>Убирать отложенные после просмотра<input type="checkbox" id="autoRemove"></label></details><details><summary>Диагностика</summary><pre id="diagnostic"></pre><button id="copyReport">Скопировать диагностику</button>
+<label>Preview<input id="previewChannel" type="checkbox"></label><label>Проверять раз в сутки<input id="dailyCheck" type="checkbox"></label><button id="reminderPermission">Разрешить напоминания</button><div id="releaseBox"></div></details><details id="transfer"><summary>Резервная копия</summary>
 <p>JSON включает настройки, списки, ручные отметки и локальную историю. Храните его в надёжном месте.</p>
 <div id="backup"><button id="export">Скачать JSON</button><button id="import">Импортировать</button><input id="file" type="file" accept=".json,application/json" hidden></div>
 <p id="report"></p></details>
@@ -126,5 +132,5 @@
 
 <button id="reset">Сбросить настройки без удаления истории</button></details></div></div>
 </section>
-<footer><small id="state" role="status">Изменения сохраняются сразу</small><small>4.0.0</small></footer>
+<footer><small id="state" role="status">Изменения сохраняются сразу</small><small>4.0.1</small></footer>
 </main></div><script src="languages.js"></script><script src="shared.js"></script><script src="extras.js"></script><script src="ui.js"></script><script src="dashboard.js"></script><script src="finder.js"></script><script src="control.js"></script><script src="popup.js"></script></body></html>

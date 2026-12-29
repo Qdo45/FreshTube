@@ -1,20 +1,6 @@
 function initControl(){
   get('snooze').onclick=async()=>{await save('pauseUntil',data.pauseUntil>Date.now()?0:Date.now()+300000);render()};
   const store=chrome.storage.local;
-  get('latest').onclick=async e=>{
-    if(!chrome.permissions||e.ctrlKey||e.shiftKey)return;
-    e.preventDefault();
-    const origin={origins:['https://api.github.com/*']};
-    const open=()=>chrome.tabs.create({url:get('latest').href});
-    try{
-      if(!await chrome.permissions.request(origin))return open();
-      const response=await fetch('https://api.github.com/repos/Qdo45/FreshTube/releases/latest',{credentials:'omit',referrerPolicy:'no-referrer'});
-      const tag=(await response.json()).tag_name;
-      if(!/^v\d+\.\d+\.\d+$/.test(tag))return open();
-      get('latest').textContent=tag+(tag.slice(1).localeCompare(chrome.runtime.getManifest().version,'en',{numeric:true})>0?' ↑':' ✓');
-      get('latest').onclick=null;
-    }catch{open()}
-  };
   const ids=['quickSeen','quickShorts','quickLive'];
   const parent=get(ids[0]).closest('label').parentElement;
   function arrange(){
@@ -84,4 +70,64 @@ function initControl(){
     box.append(cell('h3',ftText('Скрыто')));
     for(const [month,n] of [...months].sort().reverse())box.append(cell('div',month+' · '+n));
   };
+}
+function initMore(){
+  const local=chrome.storage.local,ru=ftLocale==='ru';
+  get('copyReport').onclick=async()=>{
+    const report=get('diagnostic').textContent+'\n'+get('capacity').textContent;
+    try{await navigator.clipboard.writeText(report);get('copyReport').textContent='✓'}catch{get('diagnostic').focus()}
+  };
+  get('forgetShows').onclick=async()=>{
+    if(confirm(ru?'Очистить счётчики показов?':'Clear impression counts?'))await local.remove((await storageKeys()).filter(k=>k.startsWith('exposure:')));
+  };
+  const filter=get('laterFolder'),query=get('laterQuery');
+  function draw(){
+    const list=get('laterList'),before=filter.value;
+    const items=Object.entries(data).filter(([k])=>/^later:[\w-]{11}$/.test(k));
+    filter.replaceChildren(new Option(ru?'Все папки':'All folders',''));
+    for(const f of new Set(items.map(([,v])=>v.folder).filter(Boolean)))filter.add(new Option(f,f));
+    filter.value=before;list.replaceChildren();
+    items.sort((a,b)=>Number(b[1].pinned)-Number(a[1].pinned)||(get('laterSort').value==='new'?-1:1)*(a[1].at-b[1].at));
+    for(const [key,v] of items){
+      if((filter.value&&filter.value!==v.folder)||!v.title.toLowerCase().includes(query.value.toLowerCase()))continue;
+      const id=key.slice(6),row=cell('div',null,'row'),a=cell('a',(v.pinned?'★ ':'')+v.title),folder=cell('input'),del=cell('button','×');
+      a.href='https://www.youtube.com/watch?v='+encodeURIComponent(id);a.target='_blank';a.rel='noopener';
+      folder.placeholder=ru?'Папка':'Folder';folder.value=v.folder;folder.maxLength=60;
+      folder.onchange=async()=>{await save(key,{...v,folder:folder.value.trim()});draw()};
+      del.onclick=async()=>{await save(key,null);delete data[key];draw()};
+      row.append(a,folder,del);list.append(row);
+      local.get('seen:'+id).then(x=>{if(x['seen:'+id])a.prepend(x['seen:'+id]+'% · ')});
+      if(v.until)row.title=new Date(v.until).toLocaleString(ftLocale);
+    }
+    if(!list.children.length)list.textContent=ftText('В этом списке пока нет записей');
+  }
+  query.oninput=filter.onchange=get('laterSort').onchange=draw;
+  get('laterList').closest('details').ontoggle=draw;
+  const daily=get('dailyCheck'),preview=get('previewChannel');
+  get('reminderPermission').onclick=async e=>{
+    e.currentTarget.textContent=await chrome.permissions.request({permissions:['notifications']})?'✓':'×';
+  };
+  daily.checked=!!data.dailyCheck;preview.checked=!!data.previewChannel;
+  preview.onchange=()=>save('previewChannel',preview.checked);
+  async function check(auto){
+    const req={origins:['https://api.github.com/*']};
+    if(auto)req.permissions=['notifications'];
+    if(!await chrome.permissions.request(req)){if(auto)daily.checked=false;return}
+    if(auto)await save('dailyCheck',true);
+    get('releaseBox').textContent='…';
+    const result=await chrome.runtime.sendMessage({type:'checkRelease'});
+    if(result?.tag)display(result);
+    else get('releaseBox').textContent=ru?'Не удалось проверить обновление':'Update check failed';
+  }
+  function display(r){
+    const a=cell('a',r.tag+(r.newer?' ↑':' ✓'));
+    a.href='https://github.com/Qdo45/FreshTube/releases/tag/'+encodeURIComponent(r.tag);a.target='_blank';a.rel='noopener';
+    get('latest').textContent=a.textContent;
+    const download=cell('a',ru?'Скачать ZIP':'Download ZIP');
+    if(r.file){download.href='https://github.com/Qdo45/FreshTube/releases/download/'+encodeURIComponent(r.tag)+'/'+encodeURIComponent(r.file);download.target='_blank';download.rel='noopener'}
+    get('releaseBox').replaceChildren(a,' ',r.file?download:'','\n',ru?'После замены файлов перезагрузите расширение и вкладки YouTube.':'Reload the extension and YouTube tabs after replacing files.','\n',r.body);
+  }
+  if(data.releaseInfo)display(data.releaseInfo);
+  daily.onchange=()=>daily.checked?check(true):save('dailyCheck',false);
+  get('latest').onclick=e=>{if(e.ctrlKey)return;e.preventDefault();check(false);choose(5);get('categories').children[Array.from(document.querySelectorAll('#panes>details')).indexOf(daily.closest('details'))]?.click()};
 }

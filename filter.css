@@ -76,10 +76,24 @@ html[data-ft-rounding] :is(ytd-thumbnail,yt-thumbnail-view-model,#thumbnail img)
 html[data-ft-fontsize] :is(#video-title,.ytLockupMetadataViewModelTitle){font-size:var(--ft-fontSize)!important;line-height:1.35!important}
 html[data-ft-titlelines] :is(#video-title,.ytLockupMetadataViewModelTitle){display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--ft-titleLines)!important;max-height:none!important;overflow:hidden}
 html[data-ft-hideavatar] ytd-rich-item-renderer :is(#avatar-link,yt-avatar-shape){display:none!important}
-html[data-ft-hideviews] :is(#metadata-line>span:first-child,.ytContentMetadataViewModelMetadataRow:last-child>.ytContentMetadataViewModelMetadataText:first-child),
-html[data-ft-hidedate] :is(#metadata-line>span:nth-child(2),.ytContentMetadataViewModelMetadataRow:last-child>.ytContentMetadataViewModelMetadataText:nth-child(2)){display:none!important}
 html[data-ft-blurtitle] [data-ft-blur] :is(h3,#video-title),html[data-ft-blurchannel] [data-ft-blur] :is(#channel-name,ytd-channel-name,a[href^="/@"]){filter:blur(7px)}
 #ft-tools,.ft-actions{opacity:var(--ft-alpha,1)}
 .ft-actions{position:absolute;inset:5px auto auto 5px;display:flex;z-index:6}
 .ft-actions button{background:#161820;color:white;cursor:pointer;border:0;border-radius:6px}
 #ft-tools button,.ft-actions button{width:var(--ft-toolSize,31px);height:var(--ft-toolSize,31px);padding:3px}
+
+html[data-ft-hideviews] [data-ft-part=views]:not(:has(a)),
+html[data-ft-hidedate] [data-ft-part=date]:not(:has(a)),
+html[data-ft-hideviews] :is(.ytContentMetadataViewModelLeadingIcon,.ytContentMetadataViewModelDelimiter):has(+ [data-ft-part=views],+ .ytContentMetadataViewModelLeadingIcon + [data-ft-part=views]),
+html[data-ft-hidedate] .ytContentMetadataViewModelDelimiter:has(+ [data-ft-part=date]),
+html[data-ft-hideviews] .ytContentMetadataViewModelMetadataRow:not(:has(a)) [data-ft-part=views]:first-child + .ytContentMetadataViewModelDelimiter,
+html[data-ft-comments] ytd-watch-flexy #comments,
+html[data-ft-side] ytd-watch-flexy #related,
+html[data-ft-end] #movie_player :is(.ytp-ce-element,.ytp-endscreen-content),
+html[data-ft-hints] #movie_player :is(.ytp-cards-teaser,.ytp-cards-button),
+html[data-ft-premium] :is(ytd-premium-signup-promo-renderer,ytd-statement-banner-renderer:has(a[href^="/premium"])),
+html[data-ft-recommended] ytd-search ytd-channel-renderer,
+html[data-ft-previews] :is(ytd-video-preview,ytd-moving-thumbnail-renderer){display:none!important}
+#ft-more{position:fixed;z-index:2147483647;background:#1a1b20;color:white;border:1px solid #444;border-radius:12px;padding:8px;max-width:320px;max-height:70vh;overflow:auto;font:14px system-ui}
+#ft-more button{display:block;color:white;text-align:start;padding:8px;width:100%;border:0;background:transparent;cursor:pointer}
+#ft-more button:hover{background:#40424c}

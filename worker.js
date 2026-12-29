@@ -65,3 +65,55 @@ chrome.storage.onChanged.addListener(changes=>{
   if(changes.retention||changes.detailsStats)statQueue=statQueue.then(prune).catch(()=>{cleaned=''});
 });
 
+async function checkRelease(){
+  const {previewChannel,dailyCheck,releaseInfo}=await chrome.storage.local.get(['previewChannel','dailyCheck','releaseInfo']);
+  const response=await fetch('https://api.github.com/repos/Qdo45/FreshTube/releases?per_page=40',{credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!response.ok)throw Error('Release check failed');
+  const list=await response.json();
+  const r=list.find(v=>!v.draft&&(previewChannel||!v.prerelease)&&/^v\d+\.\d+\.\d+(-preview\.\d+)?$/.test(v.tag_name));
+  if(!r)return null;
+  const tag=r.tag_name,file=r.assets?.find(a=>/^FreshTube-[\d.]+(-preview)?\.zip$/i.test(a.name))?.name;
+  const current='v'+chrome.runtime.getManifest().version+'-preview.1';
+  const newer=tag.split('-')[0].localeCompare(current.split('-')[0],'en',{numeric:true})>0||(tag.split('-')[0]===current.split('-')[0]&&(!tag.includes('-')||tag.localeCompare(current,'en',{numeric:true})>0));
+  const result={tag,file:file||'',newer,body:String(r.body||'').slice(0,3500)};
+  await chrome.storage.local.set({releaseInfo:result,lastCheck:Date.now()});
+  if(newer&&dailyCheck&&releaseInfo?.tag!==tag&&chrome.notifications)await chrome.notifications.create('release',{type:'basic',iconUrl:'icon128.png',title:'FreshTube '+tag,message:'Update available · GitHub'});
+  return result;
+}
+async function cleanupHistory(){
+  const local=chrome.storage.local;
+  const {historyDays,historyCap}=await local.get(['historyDays','historyCap']);
+  const keys=await storageKeys();
+  const dates=await local.get(keys.filter(k=>k.startsWith('date:')||k.startsWith('exposure:')));
+  const records=keys.filter(k=>k.startsWith('seen:')).map(k=>k.slice(5)).sort((a,b)=>(dates['date:'+b]||0)-(dates['date:'+a]||0));
+  const remove=[];
+  records.forEach((id,i)=>{
+    const date=dates['date:'+id];
+    if((historyCap&&i>=historyCap)||(historyDays&&date&&Date.now()-date>historyDays*86400000))remove.push('seen:'+id,'date:'+id,'resume:'+id);
+  });
+  const exposures=Object.keys(dates).filter(k=>k.startsWith('exposure:')).sort((a,b)=>dates[b].at-dates[a].at);
+  if(remove.length||exposures.length>5000)await local.remove(remove.concat(exposures.slice(5000)));
+}
+async function daily(){
+  await cleanupHistory();
+  const {dailyCheck,lastCheck}=await chrome.storage.local.get(['dailyCheck','lastCheck']);
+  if(dailyCheck&&Date.now()-(lastCheck||0)>=86400000)await checkRelease();
+}
+async function ensureAlarm(){if(!await chrome.alarms.get('maintenance'))await chrome.alarms.create('maintenance',{periodInMinutes:1440})}
+chrome.runtime.onInstalled.addListener(ensureAlarm);
+chrome.runtime.onStartup.addListener(ensureAlarm);
+chrome.alarms.onAlarm.addListener(async a=>{
+  if(a.name==='maintenance')return daily().catch(()=>{});
+  if(a.name.startsWith('later:')){
+    const value=(await chrome.storage.local.get(a.name))[a.name];
+    if(value?.until&&value.until<=Date.now()&&await chrome.permissions.contains({permissions:['notifications']})&&chrome.notifications)await chrome.notifications.create(a.name,{type:'basic',iconUrl:'icon128.png',title:'FreshTube',message:'Saved video reminder'});
+  }
+});
+chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+  if(msg?.type==='checkRelease'&&sender.url?.startsWith(chrome.runtime.getURL(''))){checkRelease().then(reply,()=>reply(null));return true}
+  if(msg?.type==='laterAlarm'&&/^[\w-]{11}$/.test(msg.id)){
+    const key='later:'+msg.id;
+    chrome.storage.local.get(key).then(d=>{if(d[key]?.until)chrome.alarms.create(key,{when:d[key].until})}).then(()=>reply(true));return true;
+  }
+});
+chrome.storage.onChanged.addListener(ch=>{if(ch.historyCap||ch.historyDays)cleanupHistory()});

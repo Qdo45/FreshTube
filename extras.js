@@ -1,4 +1,4 @@
-const globals={"cols": 0, "space": 0, "rounding": 0, "fontSize": 0, "titleLines": 0, "hideAvatar": false, "hideViews": false, "hideDate": false, "blurTitle": false, "blurChannel": false, "toolSize": 0, "alpha": 0, "delayIn": 0, "delayOut": 0, "rightClick": false, "persistTools": false, "retention": 0, "resume": false, "detailsStats": false,foldYou:true,foldSubs:true,unifiedSubs:true,collectStats:true,sortMode:'native',sort_home:'',sort_search:'',sort_subs:'',sort_watch:'',theme:'auto',badge:true,reveal:true,btnMark:true,btnHide:true,btnBan:true,btnKeep:true,position:'tl',accent:'red',tools:true,compact:true,fill:true};
+const globals={comments:false,side:false,end:false,hints:false,premium:false,recommended:false,previews:false,moreActions:false,autoRemove:false,historyDays:0,historyCap:0,homeCols:0,subsCols:0,"cols": 0, "space": 0, "rounding": 0, "fontSize": 0, "titleLines": 0, "hideAvatar": false, "hideViews": false, "hideDate": false, "blurTitle": false, "blurChannel": false, "toolSize": 0, "alpha": 0, "delayIn": 0, "delayOut": 0, "rightClick": false, "persistTools": false, "retention": 0, "resume": false, "detailsStats": false,foldYou:true,foldSubs:true,unifiedSubs:true,collectStats:true,sortMode:'native',sort_home:'',sort_search:'',sort_subs:'',sort_watch:'',theme:'auto',badge:true,reveal:true,btnMark:true,btnHide:true,btnBan:true,btnKeep:true,position:'tl',accent:'red',tools:true,compact:true,fill:true};
 let lastDark;
 function showStats(r){
   if(typeof r.dark==='boolean')lastDark=r.dark;
@@ -74,16 +74,17 @@ function validateBackup(obj){
 }
 async function backup(){
   const saved=await chrome.storage.local.get(null);
-  for(const k of Object.keys(saved))if(/^(resume|detail):/.test(k))delete saved[k];
+  for(const k of Object.keys(saved))if(/^(resume|detail|later|exposure):/.test(k))delete saved[k];
   saved.base=optionsFor(saved,'base');
-  delete saved.pauseUntil;
+  for(const k of ['pauseUntil','releaseInfo','lastCheck','dailyCheck','previewChannel'])delete saved[k];
   return {app:'FreshTube',version:1,data:withoutLegacyLimits(saved)};
 }
 async function restore(obj){
-  const next=validateBackup(obj);delete next.retention;
+  const next=validateBackup(obj);delete next.retention;delete next.historyDays;delete next.historyCap;
   const old=normalizeStats(await chrome.storage.local.get(null));
   for(const [k,v] of Object.entries(old)){
     if(k.startsWith('ftDay:')&&next[k])next[k]=v.map((n,i)=>Math.max(n,next[k][i]));
+    if(k.startsWith('date:'))next[k]=Math.max(v,next[k]||0);
     if(k.startsWith('seen:'))next[k]=Math.max(v,next[k]||0);
     if(/^(hide|mark|keep):/.test(k))next[k]=true;
   }
@@ -116,7 +117,7 @@ function initExtras(){
   for(const k in globals){
     const el=get(k);
     el.oninput=()=>{
-      if(k==='retention'&&Number(el.value)&&!confirm(ftLocale==='ru'?'Удалить статистику старше выбранного срока?':'Delete statistics older than the selected period?')){renderExtras();return}
+      if(['historyCap','historyDays'].includes(k)&&Number(el.value)&&!confirm(ftLocale==='ru'?'Удалить записи за пределами лимита?':'Delete history beyond this limit?')){renderExtras();return} if(k==='retention'&&Number(el.value)&&!confirm(ftLocale==='ru'?'Удалить статистику старше выбранного срока?':'Delete statistics older than the selected period?')){renderExtras();return}
       save(k,el.type==='checkbox'?el.checked:typeof globals[k]==='number'?Number(el.value):el.value);if(k==='theme'||k==='accent')stats()};
   }
   get('pause').onchange=e=>{save('pauseUntil',+e.target.value?Date.now()+Number(e.target.value)*60000:0);stats()};
@@ -152,3 +153,4 @@ function initExtras(){
     finally{e.target.value=''}
   };
 }
+
