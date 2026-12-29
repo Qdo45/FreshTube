@@ -2,7 +2,7 @@
 const metaParts='#metadata-line > span,.ytContentMetadataViewModelMetadataText,.yt-content-metadata-view-model__metadata-text';
 function classifyPart(node){
   if(node.closest('a,ytd-channel-name,#channel-name,#author-text,[role=link]')||node.querySelector('a,button,[role=link],yt-avatar-shape'))return null;
-  const text=node.textContent.trim().replace(/[\u200b-\u200f]/g,'').replace(/\s+/g,' ');
+  const text=node.textContent.trim().replace(/[٠-٩۰-۹०-९]/g,c=>String(c.charCodeAt(0)-(c<='٩'?0x660:c<='۹'?0x6f0:0x966))).replace(/٫/g,'.').replace(/٬/g,',').replace(/[\u200b-\u200f]/g,'').replace(/\s+/g,' ');
   if(!text||text.length>90)return null;
   // Never treat an unrelated label containing a date or a number as a metric.
   if(/^(?:\d|нет просмотров|no views|aucune vue|keine aufrufe|sin vistas|немає переглядів|nenhuma visualização)/iu.test(text)){

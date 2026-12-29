@@ -64,3 +64,34 @@ document.title=tests+' tests '+(errors.join(',')||'PASS');
 
 
 
+
+data.base={...defaults,minTime:60};data.filterAction='dim';invalidate();scan(true);
+ok(el.getAttribute('data-ft-hide')==='duration','dim reason');
+ok(getComputedStyle(el).display!=='none','dim remains visible');
+ok(getComputedStyle(el).opacity==='0.3','dim opacity');
+data.filterAction='blur';invalidate();scan(true);
+ok(getComputedStyle(el).display!=='none','blur remains visible');
+data.filterAction='hide';invalidate();scan(true);ok(getComputedStyle(el).display==='none','hide restored');
+const oldPower=data.power;tabPaused=true;invalidate();scan(true);
+ok(!el.hasAttribute('data-ft-hide')&&data.power===oldPower,'tab pause independent');
+tabPaused=false;invalidate();scan(true);ok(el.hasAttribute('data-ft-hide'),'tab resumes');
+data.resourceMode='light';data.collectStats=true;ok(!statsAllowed(),'light stats disabled');
+data.resourceMode='full';ok(statsAllowed(),'full stats enabled');
+data.base={...defaults,minTime:60,minViews:5000000};data.channelRules={'@igm':{mode:'custom',until:0,overrides:{minTime:0,minViews:0},allowWatched:true}};
+invalidate();scan(true);ok(!el.hasAttribute('data-ft-hide'),'combined overrides pass');
+delete data.channelRules;data.base={...defaults};data.resourceMode='full';data.filterAction='hide';
+ok(metric('3週間前','recent')===1814400,'Japanese weeks');
+ok(metric('٢ ألف مشاهدة','popular')===2000,'Arabic views');
+ok(metric('2 triệu lượt xem','popular')===2000000,'Vietnamese views');
+document.title=tests+' tests '+(errors.join(',')||'PASS');
+
+data.keyboardShortcuts=false;
+for(const fn of storageListeners)fn({keyboardShortcuts:{oldValue:false,newValue:true}},'local');
+ok(data.keyboardShortcuts===true,'live hotkey update');
+data['exposure:'+item.id]={count:3,at:Date.now()};sessionImpressions.add(item.id);
+for(const fn of storageListeners)fn({['exposure:'+item.id]:{oldValue:data['exposure:'+item.id]}},'local');
+ok(!data['exposure:'+item.id]&&!sessionImpressions.has(item.id),'live impression clear');
+data.base={...defaults};data.persistTools=false;data.tools=true;data.btnWhy=true;closeTools();showTools(el);ok(!!toolsBox.querySelector('[data-action="btnWhy"]'),'why button visible');
+for(const fn of storageListeners)fn({btnWhy:{oldValue:true,newValue:false}},'local');
+closeTools();showTools(el);ok(!toolsBox.querySelector('[data-action="btnWhy"]'),'why button hidden');closeTools();
+document.title=tests+' tests '+(errors.join(',')||'PASS');

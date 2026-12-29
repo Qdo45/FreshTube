@@ -57,7 +57,7 @@ function initControl(){
     for(const [name,r] of Object.entries(data.channelRules||{})){
       const row=cell('div',null,'row'),del=cell('button',ftText('Убрать'));
       const label=Array.from(get('ruleMode').options).find(o=>o.value===r.mode)?.textContent;
-      row.append(cell('span',name+' · '+label+(r.until?' · '+new Date(r.until).toLocaleDateString(ftLocale):'')),del);
+      row.append(cell('span',name+' · '+label+(r.mode==='custom'?' · '+Object.entries(r.overrides||{}).map(([k,v])=>k+': '+v).join(', ')+(r.allowWatched?' · '+ftText('Разрешить повторы'):''):'')+(r.until?' · '+new Date(r.until).toLocaleDateString(ftLocale):'')),del);
       del.onclick=async()=>{const rules={...data.channelRules};delete rules[name];await save('channelRules',rules);draw()};
       box.append(row);
     }
@@ -66,7 +66,13 @@ function initControl(){
   get('applyRule').onclick=async()=>{
     const name=get('authorRule').value.trim().toLowerCase(),days=+get('ruleDays').value;
     if(!name)return;
-    await save('channelRules',{...data.channelRules,[name]:{mode:get('ruleMode').value,until:days?Date.now()+days*86400000:0}});
+    const mode=get('ruleMode').value,rule={mode,until:days?Date.now()+days*86400000:0};
+    if(mode==='custom'){
+      rule.overrides={};for(const key of channelOverrideKeys){const el=get('channel'+key[0].toUpperCase()+key.slice(1));if(el.value!=='')rule.overrides[key]=Number(el.value)}
+      rule.allowWatched=get('channelAllowWatched').checked;
+      if(!validChannelRule(rule)||['Time','Views'].some(k=>rule.overrides['min'+k]>0&&rule.overrides['max'+k]>0&&rule.overrides['min'+k]>rule.overrides['max'+k]))return report(ftText('Некорректный профиль'));
+    }
+    await save('channelRules',{...data.channelRules,[name]:rule});
     get('authorRule').value='';draw();
   };
   if(store.getBytesInUse)store.getBytesInUse(null).then(n=>get('capacity').textContent=(n/1048576).toFixed(2)+' MB / '+(store.QUOTA_BYTES?store.QUOTA_BYTES/1048576+' MB':'—'));

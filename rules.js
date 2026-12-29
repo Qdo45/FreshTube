@@ -7,12 +7,13 @@ function ruleLines(s=''){
   }
   return ftLists.get(s);
 }
-function channelRule(item){
+function channelRuleRecord(item){
   for(const name of item.namesSet){
     const r=data.channelRules?.[name];
-    if(r && (!r.until||Date.now()<r.until))return r.mode;
+    if(r && (!r.until||Date.now()<r.until))return r;
   }
 }
+function channelRule(item){return channelRuleRecord(item)?.mode}
 function outside(value,min,max){
   return Number.isFinite(value)&&((min>0&&value<min)||(max>0&&value>max));
 }
@@ -108,7 +109,7 @@ function detail(type,name){
   details[key]=(details[key]||0)+1;
 }
 function syncPermanent(active){
-  if(!active||!data.persistTools||data.tools===false){
+  if(!active||lightMode()||!data.persistTools||data.tools===false){
     document.querySelectorAll('.ft-actions').forEach(n=>n.remove());return;
   }
   for(const el of document.querySelectorAll(cards)){
@@ -116,7 +117,7 @@ function syncPermanent(active){
     const host=el.querySelector('ytd-thumbnail,yt-thumbnail-view-model');
     if(!host)continue;
     const row=document.createElement('span');row.className='ft-actions';
-    for(const [key,symbol,title] of [['btnMark','✓','Уже смотрел'],['btnHide','×','Больше не показывать'],['btnBan','⊘','Заблокировать канал'],['btnKeep','☆','Не скрывать после просмотра']]){
+    for(const [key,symbol,title] of [['btnMark','✓','Уже смотрел'],['btnHide','×','Больше не показывать'],['btnBan','⊘','Заблокировать канал'],['btnKeep','☆','Не скрывать после просмотра'],['btnWhy','?','Почему эта карточка?']]){
       if(data[key]===false)continue;
       const b=document.createElement('button');b.textContent=symbol;b.title=ftText(title);
       b.onclick=e=>{
@@ -125,7 +126,7 @@ function syncPermanent(active){
       };
       row.append(b);
     }
-    host.append(row);
+    if(row.children.length)host.append(row);
   }
 }
 let expiryTimer;

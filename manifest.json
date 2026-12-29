@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FreshTube",
-  "version": "4.1.0",
+  "version": "4.3.0",
   "optional_host_permissions": [
     "https://api.github.com/*"
   ],
@@ -24,12 +24,16 @@
         "https://www.youtube.com/*"
       ],
       "js": [
-        "languages.js",
+        "locale-content.js",
         "shared.js",
         "metadata.js",
         "features.js",
         "rules.js",
-        "filter.js"
+        "feed-layout.js",
+        "card-rules.js",
+        "page-chrome.js",
+        "filter.js",
+        "watch-history.js"
       ],
       "css": [
         "filter.css"

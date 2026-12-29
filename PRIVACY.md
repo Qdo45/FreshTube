@@ -14,3 +14,7 @@ Backups exclude saved-for-later entries, impressions and update preferences. Res
 
 Settings reset stores one local recovery snapshot containing settings and profile filters. The snapshot is replaced on the next reset and removed after restoration. It is excluded from exported backups.
 Named filter profiles store filter and layout preferences locally; temporary filter pauses are local and excluded from exported backups. Profile changes do not enable history, statistics or network permissions. Portrait filtering uses existing thumbnail dimensions without network requests.
+
+## Optional settings transfer (4.3)
+
+Settings-only export and manual browser sync include saved filter/layout profiles, preferences and channel lists when you explicitly choose to export/upload. They exclude viewing history, video-level marks, saved videos, usage counters and statistics. Browser sync is provided by the browser vendor and is not a FreshTube server. JSON can be imported in another browser. Do not share settings exports if they contain private channel preferences.

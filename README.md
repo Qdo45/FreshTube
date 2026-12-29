@@ -6,11 +6,24 @@
 
 **Find videos you haven’t watched yet.** FreshTube filters the desktop YouTube feed in your browser. Hide watched videos, skip Shorts, or keep live streams out of Search while allowing them in Subscriptions.
 
-[Download stable 4.1.0](https://github.com/Qdo45/FreshTube/releases/download/v4.1.0/FreshTube-4.1.0.zip) · [Installation](#installation) · [Privacy](#privacy) · [Report an issue](https://github.com/Qdo45/FreshTube/issues)
+[Download stable 4.3.0](https://github.com/Qdo45/FreshTube/releases/download/v4.3.0/FreshTube-4.3.0.zip) · [Installation](#installation) · [Privacy](#privacy) · [Report an issue](https://github.com/Qdo45/FreshTube/issues)
 
 ![Feed example with black thumbnails. Watched and live videos disappear while new uploads fill the gaps.](feed.svg)
 
 *Illustrative feed with blank video frames. All interface screenshots use synthetic data.*
+
+## 4.3.0 stable
+
+- Resource modes (Lightweight, Balanced, Full); existing preferences preserved. Lightweight disables sorting, extra loading and statistics for the tab without deleting data.
+- Filter actions: hide, dim or blur; adaptive columns are optional.
+- Tab-only pause, card-level explanations, combined channel exceptions, selected-list removal.
+- Profile and settings-only JSON import/export, local-time schedules and manual browser-account sync (8 KB per item; use JSON for larger collections and different browser vendors; availability depends on browser/account/extension ID).
+- Per-tab language dictionary; existing 20 locales remain available. Newly introduced strings may fall back to English.
+- Batched history and feed statistics, serialized impression updates; independent saved-video removal, live hotkey settings and cache reset.
+
+User smoke testing in Opera passed. Back up your settings before updating. Extended cross-browser, long-session and browser-account sync testing remain follow-up work.
+
+Source layout: feed-layout.js (metadata and sorting), card-rules.js (card decisions), page-chrome.js (header/sidebar controls), filter.js (scan coordination), watch-history.js (player checkpoints).
 
 ## 4.1.0 stable
 
@@ -120,7 +133,7 @@ By default, FreshTube hides Shorts and videos with at least 90% progress. It can
 
 Choose **Auto** in the header to follow the browser language. Unsupported languages fall back to English. All 20 supported languages can be selected manually. Refresh open YouTube tabs after switching languages to update existing controls.
 
-Supported languages: English, Russian, Ukrainian, German, Spanish, French, Brazilian Portuguese, Italian, Polish, Turkish, Japanese, Korean, Simplified Chinese, Traditional Chinese, Hindi, Indonesian, Dutch, Czech, Vietnamese and Arabic. All catalogued interface strings have translations. Machine-assisted translations have not been independently reviewed by native speakers. YouTube metadata interpretation is a separate feature.
+Supported languages: English, Russian, Ukrainian, German, Spanish, French, Brazilian Portuguese, Italian, Polish, Turkish, Japanese, Korean, Simplified Chinese, Traditional Chinese, Hindi, Indonesian, Dutch, Czech, Vietnamese and Arabic. 20 interface languages are supported; some new 4.3 strings use English fallback. Machine-assisted translations have not been independently reviewed by native speakers. YouTube metadata interpretation is a separate feature.
 
 The language selector changes FreshTube. YouTube’s own language is independent. Sorting uses metadata available on loaded cards. Missing dates, regional abbreviations and changes to YouTube’s layout can affect recognition. Sorting does not change the player queue.
 
