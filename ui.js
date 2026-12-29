@@ -62,8 +62,12 @@ function drawList(limit=50){
   const channel=['favorites','banned'].includes(k);
   root.querySelector('form').hidden=!channel;
   items.replaceChildren();
+  const selected=new Set();
   const results=entries(k).map(id=>({id,...data[metaKey(k,id)]})).filter(v=>(v.id+' '+(v.title||'')).toLowerCase().includes(query));
   results.sort((a,b)=>sort.value==='name'?(a.title||a.id).localeCompare(b.title||b.id,ftLocale):(b.at||0)-(a.at||0));
+  const bulk=cell('button',ftText('Убрать выбранное'));bulk.disabled=true;
+  bulk.onclick=async()=>{if(!selected.size||!confirm(ftText('Убрать выбранное')+' ('+selected.size+')?'))return;try{const local=chrome.storage.local;const metas=[...selected].map(id=>metaKey(k,id));if(channel){const current=(await local.get(k))[k]||'';await local.set({[k]:current.split(/\n+/).filter(id=>!selected.has(id.trim())).join('\n')})}else await local.remove([...selected].map(id=>k+':'+id));await local.remove(metas);data=await preferences();drawList();report(ftText('Запись убрана'))}catch{report(ftText('Ошибка сохранения'))}};
+  if(results.length)items.append(bulk);
   for(const {id,title,at} of results.slice(0,limit)){
     const row=document.createElement('div'),link=document.createElement('a'),btn=document.createElement('button'),sub=document.createElement('span');
     row.className='entry';link.textContent=title||id;link.target='_blank';link.rel='noopener noreferrer';
@@ -81,7 +85,7 @@ function drawList(limit=50){
         await chrome.storage.local.set(obj);Object.assign(data,obj);drawList();
       });
     };
-    row.append(link,btn);items.append(row);
+    const pick=document.createElement('input');pick.type='checkbox';pick.setAttribute('aria-label',ftText('Выбрать')+' '+(title||id));pick.onchange=()=>{pick.checked?selected.add(id):selected.delete(id);bulk.disabled=!selected.size};row.append(pick,link,btn);items.append(row);
   }
   if(!results.length)items.textContent=query?ftText('Совпадений нет'):ftText('В этом списке пока нет записей');
   if(results.length>limit){const more=document.createElement('button');more.textContent=ftText('Показать ещё');more.onclick=()=>drawList(limit+50);items.append(more)}
@@ -112,7 +116,7 @@ function initUI(){
     try{const before=await chrome.storage.local.get(keys);
       await chrome.storage.local.set({resetSnapshot:{at:Date.now(),keys,before}});
     }catch{report(ftText('Ошибка сохранения'));return}
-    await chrome.storage.local.remove(keys);await chrome.storage.local.set(obj);data=await preferences();render();report(ftText('Настройки сброшены'));
+    await chrome.storage.local.remove([...keys,'ftScheduleState']);await chrome.storage.local.set(obj);data=await preferences();render();report(ftText('Настройки сброшены'));
   };
   get('restoreReset').onclick=async()=>{
     const snapshot=(await chrome.storage.local.get('resetSnapshot')).resetSnapshot;

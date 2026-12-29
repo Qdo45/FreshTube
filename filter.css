@@ -1,4 +1,4 @@
-[data-ft-hide],html[data-ft-menu] :is(ytd-guide-entry-renderer,ytd-mini-guide-entry-renderer):has(a:is([href="/shorts"],[href^="/shorts/"])) {display:none!important}
+:root:not([data-ft-effect=dim]):not([data-ft-effect=blur]) [data-ft-hide],html[data-ft-menu] :is(ytd-guide-entry-renderer,ytd-mini-guide-entry-renderer):has(a:is([href="/shorts"],[href^="/shorts/"])) {display:none!important}
 html[data-ft-compact] ytd-rich-grid-renderer #contents:has(>ytd-rich-grid-row) {display:flex!important;flex-wrap:wrap!important}
 html[data-ft-compact] ytd-rich-grid-row:not([hidden]),html[data-ft-compact] ytd-rich-grid-row:not([hidden])>#contents{display:contents!important}
 html[data-ft-compact] ytd-rich-grid-row ytd-rich-item-renderer{margin-inline:calc(var(--ytd-rich-grid-item-margin,16px)/2)!important}
@@ -97,3 +97,8 @@ html[data-ft-previews] :is(ytd-video-preview,ytd-moving-thumbnail-renderer){disp
 #ft-more{position:fixed;z-index:2147483647;background:#1a1b20;color:white;border:1px solid #444;border-radius:12px;padding:8px;max-width:320px;max-height:70vh;overflow:auto;font:14px system-ui}
 #ft-more button{display:block;color:white;text-align:start;padding:8px;width:100%;border:0;background:transparent;cursor:pointer}
 #ft-more button:hover{background:#40424c}
+
+html[data-ft-effect=dim] [data-ft-hide]{opacity:.30!important;outline:1px dashed var(--ft-accent,#f73752);outline-offset:-1px}
+html[data-ft-effect=blur] [data-ft-hide] :is(ytd-thumbnail,yt-thumbnail-view-model,#thumbnail img,.ytThumbnailViewModelImage,h3,#video-title){filter:blur(var(--ft-blur,16px))!important}
+html:is([data-ft-effect=dim],[data-ft-effect=blur]) [data-ft-hide]:hover{opacity:1!important}
+html[data-ft-effect=blur] [data-ft-hide]:hover :is(ytd-thumbnail,yt-thumbnail-view-model,#thumbnail img,.ytThumbnailViewModelImage,h3,#video-title){filter:none!important}

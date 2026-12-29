@@ -18,9 +18,9 @@ async function stats(){
   try{
     const r=await chrome.tabs.sendMessage(tabId,'stats');
     get('diagnostic').textContent=r.diagnostics||'—';activePage=r.page||'base';showStats(r);chart(r);
-    get('stats').textContent=r.total;renderReasons(r);
+    get('stats').textContent=r.total;renderReasons(r);get('tabPause').textContent=ftText(r.tabPaused?'Возобновить эту вкладку':'Пауза только этой вкладки');get('tabPause').disabled=false;
     get('connection').textContent=r.peeking?ftText('На YouTube временно показаны скрытые ролики'):'';
-  }catch{renderReasons({});activePage='base';showStats({});chart({});get('stats').textContent='—';get('connection').textContent=ftText('Откройте или обновите вкладку YouTube')}
+  }catch{get('tabPause').disabled=true;renderReasons({});activePage='base';showStats({});chart({});get('stats').textContent='—';get('connection').textContent=ftText('Откройте или обновите вкладку YouTube')}
 }
 async function save(key,value){
   data[key]=value;
@@ -46,7 +46,7 @@ async function init(){
     location.reload();
   };
   for(const [key,name] of Object.entries(pages))get('scope').add(new Option(name,key));
-  initExtras();initDashboard();initUI();initFinder();initControl();initInterface();initPresets();initMore();render();showUsage();
+  initExtras();initDashboard();initUI();initFinder();initControl();initInterface();initPresets();initMore();initAdvanced43();render();showUsage();
   get('scope').onchange=e=>{scope=e.target.value;render()};
   get('custom').onchange=e=>{save(scope,e.target.checked?optionsFor(data,'base'):null);render()};
   for(const key in defaults){

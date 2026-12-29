@@ -13,7 +13,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node build-locales.cjs
       - run: node test.cjs
+      - run: node test43.cjs
       - run: for file in *.js; do node --check "$file"; done
       - name: Install Chromium Headless Shell
         run: npx --yes playwright@1.58.2 install --with-deps chromium --only-shell
@@ -31,6 +33,7 @@ jobs:
             *.html
             *.css
             icon*.png
+            locales/*.json
             LICENSE
 
 

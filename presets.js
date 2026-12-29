@@ -29,6 +29,7 @@ function renderPresets(){
     row.append(cell('span',label+' · '+Math.ceil((until-Date.now())/60000)+' min'),resume);paused.append(row);
     resume.onclick=async()=>{const p={...data.filterPauses};delete p[key];await save('filterPauses',p);renderPresets()};
   }
+  if(typeof renderSchedule43==='function')renderSchedule43();
   clearTimeout(presetTimer);
   if(Number.isFinite(next))presetTimer=setTimeout(renderPresets,Math.min(60000,next-Date.now()+100));
 }

@@ -5,7 +5,7 @@ function syncInterface(){
   if(nav.hidden&&panel===4)choose(0);
   const simple=data.interfaceMode==='simple';
   const panes=[...document.querySelectorAll('#panes>details')];
-  const basic=new Set(['sortMode','hideContinue','cols','theme','remember','latest','reset','export','presetName','keyboardShortcuts']);
+  const basic=new Set(['sortMode','hideContinue','cols','theme','remember','latest','reset','export','presetName','keyboardShortcuts','resourceMode']);
   const categories=get('categories');
   panes.forEach((p,i)=>{
     const allowed=!simple||[...basic].some(id=>p.contains(get(id)));
@@ -66,7 +66,7 @@ function drawGridPreview(){
   const box=get('gridPreview');box.replaceChildren();
   for(const [name,id] of [['Главная','homeCols'],['Подписки','subsCols']]){
     const raw=Number(data[id]||data.cols)||0,n=Math.min(8,Math.max(3,raw||4));
-    const label=cell('p',ftText(name)+' · '+(raw||ftText('Автоматически')));
+    const label=cell('p',ftText(name)+' · '+(data.adaptiveGrid?ftText('Автоматические колонки'):raw||ftText('Автоматически')));
     const row=cell('div',null,'miniGrid');row.style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))';
     for(let i=0;i<n;i++){const card=cell('div',null,'miniCard');row.append(card)}
     box.append(label,row);

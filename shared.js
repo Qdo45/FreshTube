@@ -18,7 +18,7 @@ async function storageKeys(){
   return local.getKeys?local.getKeys():Object.keys(await local.get(null));
 }
 async function preferences(includeMeta=true){
-  const keys=(await storageKeys()).filter(k=>(includeMeta||k!=='resetSnapshot')&&!k.startsWith('seen:')&&!k.startsWith('resume:')&&!k.startsWith('detail:')&&(includeMeta||(k!=='ftTotals'&&!k.startsWith('ftDay:')&&!k.startsWith('meta:'))));
+  const keys=(await storageKeys()).filter(k=>(includeMeta||!['resetSnapshot','ftScheduleState'].includes(k))&&!k.startsWith('seen:')&&!k.startsWith('resume:')&&!k.startsWith('detail:')&&(includeMeta||(k!=='ftTotals'&&!k.startsWith('ftDay:')&&!k.startsWith('meta:'))));
   return normalizeStats(await chrome.storage.local.get(keys));
 }
 const statReasons=['Просмотренные','Shorts','Дубликаты','Скрыты вручную','Каналы','Публикации','Стоп-слова','Миксы','Плейлисты','Премьеры','Эфиры','Записи эфиров',"duration", "age", "views", "members", "unavailable", "diversity", "vertical"];
@@ -48,8 +48,23 @@ function dayRecord(){return [...zeroStats(),0,0,0,0,0,0,0,0]}
 function validDay(row){
   return Array.isArray(row)&&row.length===statReasons.length+8&&row.every(n=>Number.isSafeInteger(n)&&n>=0&&n<1e12);
 }
+const metricPending=new Map();let metricTimer=null;
+function transmitMetric(extra){chrome.runtime.sendMessage?.({type:'ft-add',row:zeroStats(),...extra})?.catch(()=>{});}
+function flushMetrics(){
+ if(metricTimer!==null)clearTimeout(metricTimer);metricTimer=null;
+ for(const item of metricPending.values())transmitMetric(item);
+ metricPending.clear();
+}
 function sendMetric(extra){
-  chrome.runtime.sendMessage?.({type:'ft-add',row:zeroStats(),...extra})?.catch(()=>{});
+ if(extra.play||extra.block||!extra.page||typeof setTimeout!=='function'){transmitMetric(extra);return}
+ const prior=metricPending.get(extra.page)||{page:extra.page,row:zeroStats(),processed:0};
+ if(goodRow(extra.row))extra.row.forEach((n,i)=>prior.row[i]+=n);
+ prior.processed+=extra.processed||0;metricPending.set(extra.page,prior);
+ if(metricTimer===null)metricTimer=setTimeout(flushMetrics,200);
+}
+if(typeof window!=='undefined'){
+ window.addEventListener('pagehide',flushMetrics);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flushMetrics()});
 }
 
 function normalizeStats(x){
@@ -93,13 +108,13 @@ function effectiveOptions(d,page,now=Date.now()){
     for(const k of keys)o[k]=typeof defaults[k]==='boolean'?false:typeof defaults[k]==='number'?0:'';
   return o;
 }
-const presetLayout={sortMode:'native',sort_home:'',sort_subs:'',sort_search:'',sort_watch:'',cols:0,homeCols:0,subsCols:0,compact:true,unifiedSubs:true,blurPreview:false,blurTitle:false,blurChannel:false,blurStrength:16};
+const presetLayout={resourceMode:'full',filterAction:'hide',adaptiveGrid:false,sortMode:'native',sort_home:'',sort_subs:'',sort_search:'',sort_watch:'',cols:0,homeCols:0,subsCols:0,compact:true,unifiedSubs:true,blurPreview:false,blurTitle:false,blurChannel:false,blurStrength:16};
 function validPresets(source){
  try{
    if(typeof source!=='string'||source.length>200000)return false;
    const a=JSON.parse(source);
    if(!Array.isArray(a)||a.length>20)return false;
-   const valid=(v,model)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.entries(v).every(([k,x])=>Object.hasOwn(model,k)&&typeof x===typeof model[k]&&(typeof x!=='number'||Number.isSafeInteger(x)&&x>=0));
+   const valid=(v,model)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.entries(v).every(([k,x])=>Object.hasOwn(model,k)&&typeof x===typeof model[k]&&(typeof x!=='number'||Number.isSafeInteger(x)&&x>=0)&&validDisplaySetting(k,x));
    return a.every(p=>p&&typeof p.name==='string'&&p.name.length>0&&p.name.length<=60&&p.settings&&valid(p.settings.base,defaults)&&Object.entries(p.settings).every(([k,v])=>Object.hasOwn(pages,k)?valid(v,defaults):Object.hasOwn(presetLayout,k)&&valid({[k]:v},presetLayout)));
  }catch{return false}
 }
@@ -109,3 +124,24 @@ function profileSnapshot(d){
  for(const [k,v] of Object.entries(presetLayout))result[k]=d[k]??v;
  return result;
 }
+
+function validSchedule(value){
+ if(value==='')return true;
+ try{const s=JSON.parse(value);return Array.isArray(s)&&s.length<=24&&s.every(x=>x&&typeof x.name==='string'&&x.name.length<=60&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.start)&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(x.end)&&x.start!==x.end)}catch{return false}
+}
+function scheduledProfile(value,date=new Date()){
+ if(!validSchedule(value)||!value)return null;
+ const pad=x=>String(x).padStart(2,'0'),t=pad(date.getHours())+':'+pad(date.getMinutes());
+ return JSON.parse(value).find(x=>x.start<x.end?t>=x.start&&t<x.end:t>=x.start||t<x.end)||null;
+}
+const channelOverrideKeys=['minTime','maxTime','ageDays','minViews','maxViews'];
+function validChannelRule(r){
+ if(!r||!Number.isSafeInteger(r.until)||r.until<0||!['always','day','long','offline','repeat','ban','noViews','noAge','noDuration','custom'].includes(r.mode))return false;
+ if(r.mode!=='custom')return true;
+ return !!r.overrides&&typeof r.overrides==='object'&&!Array.isArray(r.overrides)&&Object.entries(r.overrides).every(([k,v])=>channelOverrideKeys.includes(k)&&Number.isSafeInteger(v)&&v>=0&&v<=1e9)&&typeof r.allowWatched==='boolean';
+}
+function combinedChannelOptions(o,r){
+ if(r?.mode!=='custom'||!validChannelRule(r))return o;
+ return {...o,...r.overrides,...(r.allowWatched?{enabled:false}:{})};
+}
+function validDisplaySetting(k,v){return k==='resourceMode'?['light','balanced','full'].includes(v):k==='filterAction'?['hide','dim','blur'].includes(v):true}

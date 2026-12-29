@@ -1,8 +1,8 @@
 const fs=require('fs'),assert=require('node:assert/strict'),vm=require('node:vm');
 const read=f=>fs.readFileSync(f+'.js','utf8');
-const filter=read('filter');
+const filter=read('filter'),layout=read('feed-layout'),history=read('watch-history');
 const ctx={assert,chrome:{i18n:{getUILanguage:()=>'en-US'}}};
-vm.runInNewContext(['languages','shared','extras'].map(read).join('\n')+'\n'+filter.slice(filter.indexOf('function metric('),filter.indexOf('const collator'))+`
+vm.runInNewContext(['languages','shared','extras'].map(read).join('\n')+'\n'+layout.slice(layout.indexOf('function metric('),layout.indexOf('const collator'))+`
 for(const lang of ftLanguages){
  ftLanguage(lang);init_pages();init_sortModes();
  for(const key of Object.keys(ftStrings))assert.ok(ftText(key));
@@ -63,10 +63,11 @@ const playback={URL,
   location:{pathname:'/watch',href:'https://www.youtube.com/watch?v=abcdefghijk'},
   document:{querySelector:()=>null,title:'Sample - YouTube'},
   data:{power:true,remember:true,resume:true,collectStats:false},
-  chrome:{storage:{local:{get:async()=>({}),set:async patch=>Object.assign(checkpoints,patch)}}},
+  chrome:{storage:{local:{get:async()=>({}),set:async patch=>Object.assign(checkpoints,patch)}},runtime:{sendMessage:async msg=>{if(msg.type==='ft-resume')checkpoints['resume:'+msg.id]=msg.resume;if(msg.type==='ft-progress')checkpoints['seen:'+msg.id]=Math.max(checkpoints['seen:'+msg.id]||0,msg.percent);return true}}},
+  isPaused:()=>playback.data.power===false||playback.data.pauseUntil>Date.now(),statsAllowed:()=>playback.data.collectStats!==false,
   effectiveOptions:()=>({threshold:90}),optionsFor:()=>({threshold:90}),pageOf:()=> 'watch'
 };
-vm.runInNewContext('let playing;\n'+filter.slice(filter.indexOf('async function record('),filter.indexOf('function checkpoint(')),playback);
+vm.runInNewContext('let playing;\n'+history.slice(history.indexOf('async function record('),history.indexOf('function checkpoint(')),playback);
 (async()=>{
  const target={matches:()=>true,duration:200,currentTime:110,closest:()=>({matches:()=>false})};
  const event=type=>playback.record({type,target});
@@ -136,7 +137,7 @@ for(const lang of ftLanguages){
 console.log('Full dictionary coverage: 20 interface languages.');
 
 const manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
-assert.equal(manifest.version,'4.1.0');
+assert.equal(manifest.version,'4.3.0');
 assert.ok(!manifest.version_name||manifest.version_name===manifest.version,'stable manifest');
 vm.runInNewContext(['languages','shared'].map(read).join('\n')+`
 assert.equal(compareTags('v4.1.0','v4.1.0-preview.1'),1);

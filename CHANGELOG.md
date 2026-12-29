@@ -1,3 +1,11 @@
+# 4.3.0 stable
+
+- Add an independent toggle for the card explanation button, including permanent card controls.
+- Fix live settings, history-independent saved-video removal and impression cache invalidation.
+- Add serialized progress and impression writes, narrow feed observer, per-language content dictionaries and optional resource modes.
+- Add profiles import/export/scheduling/manual sync, combined channel rules, filter actions, adaptive columns, current-tab pause and bulk selection.
+- Preserve existing filters and settings. New installations opt into statistics explicitly; upgrades retain existing preferences.
+
 # Changelog
 
 ## 4.1.0 stable
