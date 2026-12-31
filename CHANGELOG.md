@@ -1,3 +1,8 @@
+# 4.3.1 stable
+
+- Prioritize current live streams, upcoming streams, and upcoming premieres independently, including cards without upload dates. Explicit hide rules still take precedence.
+- Use the same event detection for filter and sorting logic; completed broadcasts remain ordinary dated videos.
+
 # 4.3.0 stable
 
 - Add an independent toggle for the card explanation button, including permanent card controls.

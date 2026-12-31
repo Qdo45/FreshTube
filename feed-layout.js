@@ -64,6 +64,19 @@ function sortValue(el,mode){
   if(entry)entry.metrics?.set(mode,value);
   return value;
 }
+function priorityEnabled(){return !lightMode()&&(data.priorityLive!==false||data.priorityUpcoming!==false||data.priorityPremiere!==false)}
+function eventKindForSort(el){
+  const entry=cache.get(el);
+  if(entry&&entry.eventKind!==undefined)return entry.eventKind;
+  const kind=videoEventKind(el);
+  if(entry)entry.eventKind=kind;
+  return kind;
+}
+function eventPriority(el){
+  if(!priorityEnabled())return 2;
+  const kind=eventKindForSort(el);
+  return kind==='live'&&data.priorityLive!==false?0:((kind==='upcoming'&&data.priorityUpcoming!==false)||(kind==='premiere'&&data.priorityPremiere!==false))?1:2;
+}
 const sortCards='ytd-rich-item-renderer,ytd-video-renderer,ytd-compact-video-renderer,ytd-grid-video-renderer,yt-lockup-view-model,ytd-playlist-video-renderer';
 const sortedNodes=new Set(),sortedParents=new Set();
 function unifiedSubs(){
@@ -92,8 +105,9 @@ function arrangeSubscriptions(){
         if(node.matches(shelves)||node.querySelector(shelves))continue;
         const heading=Array.from(node.querySelectorAll('#title-text,#title,h2,h3,.yt-shelf-header-layout__title,.ytShelfHeaderLayoutTitle')).find(n=>!n.closest(sortCards))?.textContent.trim()||'';
         const featured=/^(самые актуальные|актуальное|самые популярные|most relevant|top picks|highlights|most popular|top videos)/i.test(heading);
-        if(!row&&!featured && heading && !/^(новые|latest|new videos|сегодня|вчера|на этой неделе|в этом месяце|ранее|today|yesterday|this week|this month|older|earlier)$/i.test(heading))continue;
+        const ordinarySection=row||featured||!heading||/^(новые|latest|new videos|сегодня|вчера|на этой неделе|в этом месяце|ранее|today|yesterday|this week|this month|older|earlier)$/i.test(heading);
         const videos=[...node.querySelectorAll(sortCards)].filter(el=>!el.parentElement.closest(sortCards)&&!el.closest('[hidden]')&&el.querySelector('a[href*="/watch?"],a[href*="/live/"]'));
+        if(!ordinarySection&&!(priorityEnabled()&&videos.length&&videos.some(el=>eventPriority(el)<2)&&videos.every(el=>['live','upcoming','premiere'].includes(eventKindForSort(el)))))continue;
         if(!videos.length){
           if(featured||/^(новые|latest|new videos)$/i.test(heading))tag(node,'omit');
           continue;
@@ -114,14 +128,13 @@ function arrangeSubscriptions(){
       const sortable=[];
       for(const el of entries){
         if(el.hasAttribute('data-ft-hide'))continue;
-        let value=mode==='native'?0:sortValue(el,mode);
-        if((mode==='recent'||mode==='old')&&value===null){
-          const badge=txt(el,'yt-badge-shape,ytd-badge-supported-renderer,ytd-thumbnail-overlay-time-status-renderer');
-          if(el.querySelector('[overlay-style="LIVE"],.badge-style-type-live-now,.yt-badge-shape--thumbnail-live')||/в эфире|прямой эфир|^live$/i.test(badge))value=-1;
-        }
-        sortable.push({el,value});
+        const value=mode==='native'?0:sortValue(el,mode);
+        sortable.push({el,value,priority:eventPriority(el)});
       }
       sortable.sort((a,b)=>{
+        if(a.priority!==b.priority)return a.priority-b.priority;
+        // Streams and upcoming events need not have an upload date.
+        if(a.priority<2)return 0;
         if(a.value==null||b.value==null)return Number(a.value==null)-Number(b.value==null);
         return mode==='title'?collator.compare(a.value,b.value):direction*(a.value-b.value);
       });
@@ -144,11 +157,11 @@ function arrangeSubscriptions(){
 let feedSortEpoch=0,lastSortSignature='';
 function sortFeed(){
   const mode=lightMode()?'native':data['sort_'+pageOf(location.pathname)]||data.sortMode||'native';
-  const signature=[feedSortEpoch,mode,unifiedSubs(),isPaused(),peeking,data.filterAction].join('|');
+  const signature=[feedSortEpoch,mode,unifiedSubs(),isPaused(),peeking,data.filterAction,data.priorityLive,data.priorityUpcoming,data.priorityPremiere].join('|');
   if(signature===lastSortSignature)return;lastSortSignature=signature;
   arrangeSubscriptions();
   const targets=new Map(),parents=new Set();
-  if(!unifiedSubs()&&mode!=='native'&&!isPaused()&&!document.hidden){
+  if(!unifiedSubs()&&(mode!=='native'||priorityEnabled())&&!isPaused()&&!document.hidden){
     const groups=new Map();
     for(const el of document.querySelectorAll(sortCards)){
       if(el.closest('[hidden],[data-ft-hide],ytd-playlist-panel-renderer,ytd-reel-shelf-renderer,ytd-rich-shelf-renderer,#movie_player')||el.parentElement.closest(sortCards))continue;
@@ -160,11 +173,17 @@ function sortFeed(){
     }
     for(const [parent,nodes] of groups){
       if(nodes.length<2)continue;
-      const values=new Map(nodes.map(el=>[el,sortValue(el,mode)]));
-      const known=nodes.filter(el=>values.get(el)!==null);
-      if(known.length<2)continue;
+      const priorities=new Map(nodes.map(el=>[el,eventPriority(el)]));
+      const pinned=nodes.filter(el=>priorities.get(el)<2).sort((a,b)=>priorities.get(a)-priorities.get(b));
+      const rest=nodes.filter(el=>priorities.get(el)===2);
+      const values=new Map(rest.map(el=>[el,mode==='native'?null:sortValue(el,mode)]));
+      const known=rest.filter(el=>values.get(el)!==null);
+      if(!pinned.length&&known.length<2)continue;
       const sign=['long','old','popular'].includes(mode)?-1:1;
       known.sort((a,b)=>mode==='title'?collator.compare(values.get(a),values.get(b)):sign*(values.get(a)-values.get(b)));
+      let nextKnown=0;
+      const ordered=[...pinned,...rest.map(el=>values.get(el)!==null?known[nextKnown++]:el)];
+      const slots=new Set(nodes);
       const display=getComputedStyle(parent).display;
       if(sortedParents.has(parent)||(!display.includes('grid')&&!display.includes('flex')))parents.add(parent);
       let cursor=0,rank=0;
@@ -174,7 +193,7 @@ function sortFeed(){
           if(child.matches('ytd-rich-grid-row')&&document.documentElement.hasAttribute('data-ft-compact')){
             visit(child.querySelector(':scope > #contents')||child);continue;
           }
-          const dest=values.has(child)&&values.get(child)!==null?known[cursor++]:child;
+          const dest=slots.has(child)?ordered[cursor++]:child;
           targets.set(dest,child.dataset.ftOrder??String(rank++));
         }
       }

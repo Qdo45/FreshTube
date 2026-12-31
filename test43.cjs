@@ -43,9 +43,9 @@ async function suite(){
 
 
 function transferTest(){
- const out=settingsTransferSnapshot({base:{enabled:true},resourceMode:'light',filterAction:'dim',adaptiveGrid:true,favorites:'@abc','seen:abcdefghijk':99,'later:abcdefghijk':{title:'secret'},ftTotals:{all:[]},ftScheduleState:{before:{}}});
+ const out=settingsTransferSnapshot({base:{enabled:true},resourceMode:'light',filterAction:'dim',adaptiveGrid:true,priorityLive:false,priorityUpcoming:true,priorityPremiere:false,favorites:'@abc','seen:abcdefghijk':99,'later:abcdefghijk':{title:'secret'},ftTotals:{all:[]},ftScheduleState:{before:{}}});
  assert.equal(out.data.resourceMode,'light');assert.equal(out.data.favorites,'@abc');assert.ok(!Object.hasOwn(out.data,'seen:abcdefghijk'));assert.ok(!Object.hasOwn(out.data,'later:abcdefghijk'));assert.ok(!Object.hasOwn(out.data,'ftTotals'));assert.ok(!Object.hasOwn(out.data,'ftScheduleState'));
- assert.equal(validateSettingsTransfer(out).filterAction,'dim');
+ assert.equal(validateSettingsTransfer(out).filterAction,'dim');assert.equal(validateSettingsTransfer(out).priorityLive,false);assert.equal(validateSettingsTransfer(out).priorityUpcoming,true);assert.equal(validateSettingsTransfer(out).priorityPremiere,false);assert.equal(profileSnapshot({}).priorityLive,true);assert.equal(profileSnapshot({priorityLive:false}).priorityLive,false);assert.ok(validPresets(JSON.stringify([{name:'Priority',settings:profileSnapshot({priorityLive:false})}])));
  assert.throws(()=>validateSettingsTransfer({...out,data:{...out.data,'seen:abcdefghijk':99}}));
  console.log('Passed settings-only transfer, history exclusion and import validation.');
 }

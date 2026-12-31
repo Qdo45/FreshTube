@@ -43,16 +43,25 @@ function blocked(el,o,item=info(el)){
     if(!expired && progress>0 && progress>=o.threshold)return "Просмотренные";
   }
   if(!(o.replays||o.live||o.upcoming||o.premieres||o.scheduled||rule==="offline"))return false;
+  const kind=videoEventKind(el);
+  if(kind==='premiere'||kind==='upcoming')return (o.upcoming||(kind==='premiere'?o.premieres:o.scheduled)) && 'Премьеры';
+  if(kind==='replay')return o.replays && 'Записи эфиров';
+  if(kind==='live')return (o.live||rule==='offline') && 'Эфиры';
+  return false;
+}
+
+function videoEventKind(el){
+  if(el.querySelector('[overlay-style="LIVE"],[badge-style="LIVE"],[badge-style="LIVE_NOW"],[badge-style="BADGE_STYLE_TYPE_LIVE_NOW"],[badge-style-type="LIVE_NOW"],.badge-style-type-live-now,.yt-badge-shape--thumbnail-live'))return 'live';
   const meta=Array.from(el.querySelectorAll('#metadata-line,#metadata-line span,.yt-content-metadata-view-model__metadata-row,.ytContentMetadataViewModelMetadataRow,yt-badge-shape,ytd-badge-supported-renderer,ytd-thumbnail-overlay-time-status-renderer,#upcoming-event-text,yt-thumbnail-badge-view-model,yt-formatted-string#published-time-text'),n=>{
     if(n.closest('a[href^="/@"],ytd-channel-name,#channel-name'))return '';
     if(!n.querySelector('a'))return n.textContent+' '+(n.getAttribute('aria-label')||'');
     const copy=n.cloneNode(true);copy.querySelectorAll('a,ytd-channel-name,#channel-name').forEach(a=>a.remove());return copy.textContent;
   }).join(' | ').replace(/\s+/g,' ');
-  const upcoming=el.querySelector('[overlay-style="UPCOMING"],ytd-toggle-button-renderer #notification-button')||/запланирован|премьера (?:состоится|через|в |сегодня|завтра)|напомнить|заплановано|прем’єра|estreno|première prévue|premiere am|estreia|scheduled for|premieres |notify me|upcoming/i.test(meta);
-  if(upcoming)return (o.upcoming||(/premi|прем|estreno|estreia/i.test(meta)?o.premieres:o.scheduled)) && "Премьеры";
-  if(/streamed (?:live )?|трансляция (?:закончилась|завершилась|состоялась|шла)|запись (?:эфира|трансляции)|эфир состоялся|была трансляция|diffusé en direct|emitido en directo|transmitido ao vivo|gestreamt|трансляція завершилася/i.test(meta))return o.replays && 'Записи эфиров';
-  if(el.querySelector('[overlay-style="LIVE"],.badge-style-type-live-now,.yt-badge-shape--thumbnail-live')||/в ефірі|en directo|en direct\b|ao vivo|в эфире|сейчас смотрят|прямой эфир|\blive\b| watching\b/i.test(meta.replace(/streamed live/ig,'')))return (o.live||rule==="offline") && "Эфиры";
-
-  if(o.replays && /streamed (?:live )?|трансляция (?:закончилась|завершилась|состоялась|шла)|запись (?:эфира|трансляции)|эфир состоялся|была трансляция/i.test(meta))return 'Записи эфиров';
-  return false;
+  const replay=/streamed (?:live )?|трансляция (?:закончилась|завершилась|состоялась|шла)|запись (?:эфира|трансляции)|эфир состоялся|была трансляция|diffusé en direct|emitido en directo|transmitido ao vivo|gestreamt|трансляція завершилася/i.test(meta);
+  if(replay)return 'replay';
+  const premiere=/premi[eèé]|прем[ь’ъ]|estreno|estreia|première|premiera|プレミア公開|프리미어|首映/i.test(meta);
+  const upcoming=el.querySelector('[overlay-style="UPCOMING"],[badge-style="UPCOMING"],[badge-style-type="UPCOMING"],[overlay-style="PREMIERE"],ytd-toggle-button-renderer #notification-button:not([hidden])')||/запланирован|премьера (?:состоится|через|в |сегодня|завтра)|напомнить|заплановано|прем’єра|estreno|première prévue|premiere am|estreia|scheduled for|premieres |notify me|upcoming|starts in|начнётся|начнется|начало через|開始予定|예정|即将开始|即將開始/i.test(meta);
+  if(upcoming)return premiere||el.querySelector('[overlay-style="PREMIERE"]')?'premiere':'upcoming';
+  if(/в ефірі|en directo|en direct\b|ao vivo|в эфире|в прямом эфире|сейчас смотрят|смотрят сейчас|прямой эфир|\blive\b| watching\b|ライブ配信中|ライブ中|실시간|直播中/i.test(meta))return 'live';
+  return '';
 }

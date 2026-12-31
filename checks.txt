@@ -95,3 +95,36 @@ data.base={...defaults};data.persistTools=false;data.tools=true;data.btnWhy=true
 for(const fn of storageListeners)fn({btnWhy:{oldValue:true,newValue:false}},'local');
 closeTools();showTools(el);ok(!toolsBox.querySelector('[data-action="btnWhy"]'),'why button hidden');closeTools();
 document.title=tests+' tests '+(errors.join(',')||'PASS');
+
+
+// Priority tiers, unknown dates, independently disabled priorities and hidden cards.
+const oldPageOf=pageOf;pageOf=()=> 'home';
+data.base={...defaults};data.resourceMode='full';data.sort_home='recent';data.priorityLive=true;data.priorityUpcoming=true;data.priorityPremiere=true;data.unifiedSubs=false;
+const priorityGrid=document.createElement('ytd-rich-grid-renderer');
+priorityGrid.innerHTML='<div id="contents" style="display:flex;flex-wrap:wrap"></div>';
+document.body.append(priorityGrid);const priorityHost=priorityGrid.firstElementChild;
+function priorityCard(n,meta,badge=''){
+ const e=document.createElement('ytd-rich-item-renderer');
+ e.innerHTML='<a href="https://www.youtube.com/watch?v='+String(n).padStart(11,'0')+'" id="video-title">Card '+n+'</a><div id="metadata-line"><span>'+meta+'</span></div>'+badge;
+ priorityHost.append(e);return e;
+}
+const recent=priorityCard(1,'1 hour ago'),old=priorityCard(2,'2 days ago'),live=priorityCard(3,'1,000 watching','<yt-badge-shape overlay-style="LIVE">LIVE</yt-badge-shape>'),future=priorityCard(4,'Scheduled for tomorrow','<yt-badge-shape overlay-style="UPCOMING"></yt-badge-shape>'),premiere=priorityCard(5,'Premieres tomorrow'),replay=priorityCard(6,'Streamed live 3 hours ago'),unknown=priorityCard(7,'Unknown date'),hiddenLive=priorityCard(8,'LIVE','<yt-badge-shape overlay-style="LIVE"></yt-badge-shape>');
+hiddenLive.setAttribute('data-ft-hide','Скрыты вручную');
+const other=priorityCard(9,'2 hours ago');other.querySelector('a').textContent='LIVE in title only';
+const orderOf=e=>Number(getComputedStyle(e).order);
+ok(videoEventKind(live)==='live','detect active');ok(videoEventKind(future)==='upcoming','detect scheduled');ok(videoEventKind(premiere)==='premiere','detect premiere');ok(videoEventKind(replay)==='replay','detect replay');ok(videoEventKind(other)==='','title not treated as live');
+ok(blocked(live,{...defaults,live:true},info(live))==='Эфиры','live hide respected');
+ok(blocked(future,{...defaults,scheduled:true},info(future))==='Премьеры','scheduled hide respected');ok(blocked(premiere,{...defaults,premieres:true},info(premiere))==='Премьеры','premiere hide respected');
+invalidate();sortFeed();ok(orderOf(live)<orderOf(future)&&orderOf(live)<orderOf(premiere)&&orderOf(future)<orderOf(recent)&&orderOf(premiere)<orderOf(recent),'general date priorities');ok(!hiddenLive.hasAttribute('data-ft-sort'),'hidden live not sorted');ok(orderOf(recent)<orderOf(replay)&&orderOf(replay)<orderOf(old),'regular items date order');
+data.priorityLive=false;invalidate();sortFeed();ok(orderOf(live)>orderOf(premiere),'disable live priority independently');
+data.priorityLive=true;data.priorityUpcoming=false;invalidate();sortFeed();ok(orderOf(premiere)<orderOf(future),'disable scheduled priority independently');
+data.priorityUpcoming=true;data.priorityPremiere=false;invalidate();sortFeed();ok(orderOf(future)<orderOf(premiere),'disable premiere priority independently');
+data.priorityPremiere=true;data.sort_home='native';invalidate();sortFeed();ok(orderOf(live)<orderOf(recent)&&orderOf(future)<orderOf(old),'priorities with native sort');
+pageOf=()=> 'subs';data.unifiedSubs=true;data.sort_subs='recent';invalidate();sortFeed();
+ok(live.dataset.ftUnified==='video'&&orderOf(live)<orderOf(future)&&orderOf(premiere)<orderOf(recent),'unified date priorities');
+data.sort_subs='old';invalidate();sortFeed();ok(orderOf(live)<orderOf(recent)&&orderOf(old)<orderOf(recent),'unified old order keeps live first');
+data.base={...defaults};data.resourceMode='light';invalidate();sortFeed();ok(!live.hasAttribute('data-ft-unified')&&!live.hasAttribute('data-ft-sort'),'lightweight restores native');
+data.resourceMode='full';data.unifiedSubs=true;data.sort_subs='recent';future.querySelector('yt-badge-shape').setAttribute('overlay-style','LIVE');invalidate();sortFeed();ok(eventKindForSort(future)==='live'&&orderOf(future)<orderOf(premiere),'scheduled stream becomes live');
+data.priorityLive=false;data.priorityUpcoming=false;data.priorityPremiere=false;data.unifiedSubs=false;pageOf=()=> 'home';data.sort_home='native';invalidate();sortFeed();ok(!live.hasAttribute('data-ft-sort'),'all priorities off restores normal');
+pageOf=oldPageOf;priorityGrid.remove();invalidate();
+document.title=tests+' tests '+(errors.join(',')||'PASS');

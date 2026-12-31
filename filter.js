@@ -104,7 +104,7 @@ function patchCards(o){
   total=Object.values(counts).reduce((a,b)=>a+b,0);updateControls();
   dirty.clear();
   if(pageOf(location.pathname)==='subs'&&data.compact!==false)fitSubscriptions(true);
-  if(!lightMode()&&(data['sort_'+pageOf(location.pathname)]||data.sortMode||'native')!=='native')sortFeed();fill();
+  if(!lightMode())sortFeed();fill();
 }
 
 let counts={},resumeTimer,fillTimer,fillAttempts=0,lastUrl='',lastBatch=-1;
@@ -572,7 +572,7 @@ const observer=new MutationObserver(records=>{
 });
 let feedObserved=null;
 function stopFeedObserver(){observer.disconnect();feedObserved=null}
-function observePage(){if(isPaused()){stopFeedObserver();return}const scope=document.querySelector('ytd-page-manager,#page-manager')||document.documentElement;if(scope===feedObserved)return;stopFeedObserver();feedObserved=scope;observer.observe(scope,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','href','aria-label','overlay-style','video-id','dark','hidden']});
+function observePage(){if(isPaused()){stopFeedObserver();return}const scope=document.querySelector('ytd-page-manager,#page-manager')||document.documentElement;if(scope===feedObserved)return;stopFeedObserver();feedObserved=scope;observer.observe(scope,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','href','aria-label','overlay-style','badge-style','badge-style-type','video-id','dark','hidden']});
 }
 function visibility(){
   stopFeedObserver();clearTimeout(pending);pending=false;

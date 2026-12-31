@@ -108,7 +108,7 @@ function effectiveOptions(d,page,now=Date.now()){
     for(const k of keys)o[k]=typeof defaults[k]==='boolean'?false:typeof defaults[k]==='number'?0:'';
   return o;
 }
-const presetLayout={resourceMode:'full',filterAction:'hide',adaptiveGrid:false,sortMode:'native',sort_home:'',sort_subs:'',sort_search:'',sort_watch:'',cols:0,homeCols:0,subsCols:0,compact:true,unifiedSubs:true,blurPreview:false,blurTitle:false,blurChannel:false,blurStrength:16};
+const presetLayout={resourceMode:'full',filterAction:'hide',adaptiveGrid:false,sortMode:'native',sort_home:'',sort_subs:'',sort_search:'',sort_watch:'',cols:0,homeCols:0,subsCols:0,compact:true,unifiedSubs:true,priorityLive:true,priorityUpcoming:true,priorityPremiere:true,blurPreview:false,blurTitle:false,blurChannel:false,blurStrength:16};
 function validPresets(source){
  try{
    if(typeof source!=='string'||source.length>200000)return false;
