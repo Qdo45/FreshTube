@@ -1,3 +1,9 @@
+# 4.3.2 stable
+
+- Recognize current YouTube live and premiere thumbnail badges, including modern camel-case markup and Russian viewer counts.
+- Keep scheduled streams and premieres ahead of normal uploads; completed broadcasts stay in chronological order.
+- Refresh cached event classification when a thumbnail badge changes.
+
 # 4.3.1 stable
 
 - Prioritize current live streams, upcoming streams, and upcoming premieres independently, including cards without upload dates. Explicit hide rules still take precedence.

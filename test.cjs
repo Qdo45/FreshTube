@@ -137,7 +137,7 @@ for(const lang of ftLanguages){
 console.log('Full dictionary coverage: 20 interface languages.');
 
 const manifest=JSON.parse(fs.readFileSync('manifest.json','utf8'));
-assert.equal(manifest.version,'4.3.1');
+assert.equal(manifest.version,'4.3.2');
 assert.ok(!manifest.version_name||manifest.version_name===manifest.version,'stable manifest');
 vm.runInNewContext(['languages','shared'].map(read).join('\n')+`
 assert.equal(compareTags('v4.1.0','v4.1.0-preview.1'),1);

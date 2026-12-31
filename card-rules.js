@@ -51,7 +51,7 @@ function blocked(el,o,item=info(el)){
 }
 
 function videoEventKind(el){
-  if(el.querySelector('[overlay-style="LIVE"],[badge-style="LIVE"],[badge-style="LIVE_NOW"],[badge-style="BADGE_STYLE_TYPE_LIVE_NOW"],[badge-style-type="LIVE_NOW"],.badge-style-type-live-now,.yt-badge-shape--thumbnail-live'))return 'live';
+  if(el.querySelector('[overlay-style="LIVE"],[badge-style="LIVE"],[badge-style="LIVE_NOW"],[badge-style="BADGE_STYLE_TYPE_LIVE_NOW"],[badge-style-type="LIVE_NOW"],.badge-style-type-live-now,.yt-badge-shape--thumbnail-live,.ytBadgeShapeThumbnailLive'))return 'live';
   const meta=Array.from(el.querySelectorAll('#metadata-line,#metadata-line span,.yt-content-metadata-view-model__metadata-row,.ytContentMetadataViewModelMetadataRow,yt-badge-shape,ytd-badge-supported-renderer,ytd-thumbnail-overlay-time-status-renderer,#upcoming-event-text,yt-thumbnail-badge-view-model,yt-formatted-string#published-time-text'),n=>{
     if(n.closest('a[href^="/@"],ytd-channel-name,#channel-name'))return '';
     if(!n.querySelector('a'))return n.textContent+' '+(n.getAttribute('aria-label')||'');
@@ -59,9 +59,11 @@ function videoEventKind(el){
   }).join(' | ').replace(/\s+/g,' ');
   const replay=/streamed (?:live )?|трансляция (?:закончилась|завершилась|состоялась|шла)|запись (?:эфира|трансляции)|эфир состоялся|была трансляция|diffusé en direct|emitido en directo|transmitido ao vivo|gestreamt|трансляція завершилася/i.test(meta);
   if(replay)return 'replay';
+  const badge=Array.from(el.querySelectorAll("yt-thumbnail-badge-view-model,yt-badge-shape,ytd-thumbnail-overlay-time-status-renderer,ytd-badge-supported-renderer"),n=>n.textContent+" "+(n.getAttribute("aria-label")||"")).join(" | ").trim();
   const premiere=/premi[eèé]|прем[ь’ъ]|estreno|estreia|première|premiera|プレミア公開|프리미어|首映/i.test(meta);
-  const upcoming=el.querySelector('[overlay-style="UPCOMING"],[badge-style="UPCOMING"],[badge-style-type="UPCOMING"],[overlay-style="PREMIERE"],ytd-toggle-button-renderer #notification-button:not([hidden])')||/запланирован|премьера (?:состоится|через|в |сегодня|завтра)|напомнить|заплановано|прем’єра|estreno|première prévue|premiere am|estreia|scheduled for|premieres |notify me|upcoming|starts in|начнётся|начнется|начало через|開始予定|예정|即将开始|即將開始/i.test(meta);
+  const upcoming=el.querySelector('[overlay-style="UPCOMING"],[badge-style="UPCOMING"],[badge-style-type="UPCOMING"],[overlay-style="PREMIERE"],.ytBadgeShapeThumbnailUpcoming,.yt-badge-shape--thumbnail-upcoming,ytd-toggle-button-renderer #notification-button:not([hidden])')||/запланирован|премьера (?:состоится|через|в |сегодня|завтра)|напомнить|заплановано|прем’єра|estreno|première prévue|premiere am|estreia|scheduled for|premieres |notify me|upcoming|starts in|начнётся|начнется|начало через|開始予定|예정|即将开始|即將開始/i.test(meta);
   if(upcoming)return premiere||el.querySelector('[overlay-style="PREMIERE"]')?'premiere':'upcoming';
-  if(/в ефірі|en directo|en direct\b|ao vivo|в эфире|в прямом эфире|сейчас смотрят|смотрят сейчас|прямой эфир|\blive\b| watching\b|ライブ配信中|ライブ中|실시간|直播中/i.test(meta))return 'live';
+  if(/в ефірі|en directo|en direct\b|ao vivo|в эфире|в прямом эфире|сейчас смотрят|смотрят сейчас|прямой эфир|зрителей\s*:\s*\d|\d[\d.,\s]*\s+зрител[ьяей]| watching\b|ライブ配信中|ライブ中|실시간|直播中/i.test(meta)||/^(?:live|в эфире|прямой эфир)(?:\s*\||\s*$)/i.test(badge))return 'live';
+  if(premiere&&/премьера|premiere|première|estreno|estreia|プレミア公開|프리미어|首映/i.test(badge))return 'premiere';
   return '';
 }

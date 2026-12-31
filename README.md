@@ -6,11 +6,15 @@
 
 **Find videos you haven’t watched yet.** FreshTube filters the desktop YouTube feed in your browser. Hide watched videos, skip Shorts, or keep live streams out of Search while allowing them in Subscriptions.
 
-[Download stable 4.3.1](https://github.com/Qdo45/FreshTube/releases/download/v4.3.1/FreshTube-4.3.1.zip) · [Installation](#installation) · [Privacy](#privacy) · [Report an issue](https://github.com/Qdo45/FreshTube/issues)
+[Download stable 4.3.2](https://github.com/Qdo45/FreshTube/releases/download/v4.3.2/FreshTube-4.3.2.zip) · [Installation](#installation) · [Privacy](#privacy) · [Report an issue](https://github.com/Qdo45/FreshTube/issues)
 
 ![Feed example with black thumbnails. Watched and live videos disappear while new uploads fill the gaps.](feed.svg)
 
 *Illustrative feed with blank video frames. All interface screenshots use synthetic data.*
+
+## 4.3.2 stable
+
+- Fix recognition of modern live and premiere badges, including Russian viewer counts. Keep upcoming events ahead of regular uploads and completed broadcasts in date order.
 
 ## 4.3.1 stable
 

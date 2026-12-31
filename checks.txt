@@ -126,5 +126,28 @@ data.sort_subs='old';invalidate();sortFeed();ok(orderOf(live)<orderOf(recent)&&o
 data.base={...defaults};data.resourceMode='light';invalidate();sortFeed();ok(!live.hasAttribute('data-ft-unified')&&!live.hasAttribute('data-ft-sort'),'lightweight restores native');
 data.resourceMode='full';data.unifiedSubs=true;data.sort_subs='recent';future.querySelector('yt-badge-shape').setAttribute('overlay-style','LIVE');invalidate();sortFeed();ok(eventKindForSort(future)==='live'&&orderOf(future)<orderOf(premiere),'scheduled stream becomes live');
 data.priorityLive=false;data.priorityUpcoming=false;data.priorityPremiere=false;data.unifiedSubs=false;pageOf=()=> 'home';data.sort_home='native';invalidate();sortFeed();ok(!live.hasAttribute('data-ft-sort'),'all priorities off restores normal');
+
+const modernBadge=(label,cls)=>'<yt-thumbnail-badge-view-model><badge-shape class="ytBadgeShapeHost '+cls+'"><div class="ytBadgeShapeText">'+label+'</div></badge-shape></yt-thumbnail-badge-view-model>';
+const modern=(n,meta,label,cls)=>{const e=priorityCard(n,'',modernBadge(label,cls));e.querySelector('#metadata-line').outerHTML='<div class="ytContentMetadataViewModelMetadataRow"><a href="/@demo">Demo Live</a> <span class="ytContentMetadataViewModelMetadataText">'+meta+'</span></div>';return e};
+const currentLive=modern(10,'Зрителей: 123','В ЭФИРЕ','ytBadgeShapeThumbnailLive');
+const currentPremiere=modern(11,'Зрителей: 1','ПРЕМЬЕРА','ytBadgeShapeThumbnailLive');
+const nextStream=modern(12,'Запланировано на 2 янв. 2027','', 'ytBadgeShapeThumbnailUpcoming');
+const nextPremiere=modern(13,'Премьера состоится завтра','ПРЕМЬЕРА','ytBadgeShapeThumbnailUpcoming');
+const completed=modern(14,'Трансляция закончилась 5 дн. назад','4:38:40','ytBadgeShapeThumbnailDefault');
+const normalLiveChannel=modern(15,'1 дн. назад','12:34','ytBadgeShapeThumbnailDefault');
+const audience=modern(16,'Зрителей: 42','','ytBadgeShapeThumbnailDefault');
+ok(videoEventKind(currentLive)==='live','modern live badge');
+ok(videoEventKind(currentPremiere)==='live','actual current premiere markup');
+ok(videoEventKind(nextStream)==='upcoming','modern future stream');
+ok(videoEventKind(nextPremiere)==='premiere','modern future premiere');
+ok(videoEventKind(completed)==='replay','modern completed broadcast');
+ok(videoEventKind(normalLiveChannel)==='','channel named Live is not a broadcast');
+ok(videoEventKind(audience)==='live','Russian viewer count fallback');
+ok(!blocked(currentLive,{...defaults,live:false},info(currentLive)),'active stream visible when live filter off');
+ok(blocked(currentPremiere,{...defaults,live:true},info(currentPremiere))==='Эфиры','current premiere uses live filter');
+data.priorityLive=data.priorityUpcoming=data.priorityPremiere=true;data.unifiedSubs=true;pageOf=()=> 'subs';data.sort_subs='recent';invalidate();sortFeed();
+ok(orderOf(currentLive)<orderOf(nextStream)&&orderOf(currentPremiere)<orderOf(nextPremiere)&&orderOf(nextStream)<orderOf(recent)&&orderOf(nextPremiere)<orderOf(recent),'real modern event markup ordered first');
+nextStream.querySelector('badge-shape').classList.replace('ytBadgeShapeThumbnailUpcoming','ytBadgeShapeThumbnailLive');invalidate();sortFeed();
+ok(eventKindForSort(nextStream)==='live'&&orderOf(nextStream)<orderOf(nextPremiere),'new badge class after scheduled stream starts');
 pageOf=oldPageOf;priorityGrid.remove();invalidate();
 document.title=tests+' tests '+(errors.join(',')||'PASS');
