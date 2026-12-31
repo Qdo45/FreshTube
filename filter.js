@@ -67,7 +67,7 @@ const viewport=new IntersectionObserver(async entries=>{
     const value=values['seen:'+id]||0;
     if(value>0 && value>=o.threshold && !(o.expire&&values['date:'+id]&&Date.now()-values['date:'+id]>86400000*o.expire)){
       watched.set(el,id);cache.delete(el);dirty.add(el);
-    }
+    }else if(ftStartup.active&&cache.has(el))ftStartup.mark(el);
   }
   if(dirty.size)schedule(false);
 });
@@ -170,10 +170,60 @@ function restorePosition(anchors){
     break;
   }
 }
+// During the bounded startup window, never expose cards awaiting local-history checks.
+let startupScanned=false,startupHistoryPending=false;
+// The early gate may collapse unchecked cards, so do not depend on intersection
+// geometry to read their stored watch progress during startup.
+async function startupHistory(batch,stamp){
+  startupHistoryPending=true;
+  let values;
+  try{values=await chrome.storage.local.get([...new Set([...batch.values()].flatMap(id=>['seen:'+id,'date:'+id]))])}
+  catch{diagnostics.errors++;ftStartup.release();return}
+  finally{startupHistoryPending=false}
+  if(!ftStartup.active)return;
+  if(stamp!==epoch||isPaused()||document.hidden){schedule();return}
+  const o=effectiveOptions(data,pageOf(location.pathname));
+  for(const [el,id] of batch){
+    if(!el.isConnected||info(el).id!==id)continue;
+    viewport.unobserve(el);checked.set(el,id);
+    const value=values['seen:'+id]||0;
+    if(value>0&&value>=o.threshold&&!(o.expire&&values['date:'+id]&&Date.now()-values['date:'+id]>86400000*o.expire))watched.set(el,id);
+    else watched.delete(el);
+    cache.delete(el);dirty.add(el);
+  }
+  clearTimeout(pending);scan(true);
+}
+function startupAfterScan(){
+  if(!ftStartup.active)return;
+  if(data.antiFlicker===false||isPaused()||peeking||/^\/(feed\/history|playlist|shorts)(\/|$)/.test(location.pathname)){ftStartup.release();return}
+  if(!startupScanned){startupScanned=true;ftStartup.progress()}
+  const o=effectiveOptions(data,pageOf(location.pathname)),batch=new Map();
+  const nodes=document.querySelectorAll(cards);let waiting=!nodes.length;
+  for(const el of nodes){
+    if(el.closest(excluded)||el.parentElement?.closest(cards)||el.closest('[data-ft-hide]')||(!o.showShorts&&el.closest(shelves))){ftStartup.mark(el);continue}
+    const entry=cache.get(el),id=entry?.item.id;
+    if(!entry){waiting=true;continue}
+    if(!id&&!el.querySelector('a[href]')&&!el.matches(posts)){waiting=true;continue}
+    if(id&&o.enabled&&data.remember&&!data['keep:'+id]&&checked.get(el)!==id){
+      waiting=true;
+      if(!startupHistoryPending&&batch.size<200)batch.set(el,id);
+      continue;
+    }
+    ftStartup.mark(el);
+  }
+  // Only visible native skeletons/spinners count as initial loading; an idle
+  // pagination sentinel must not keep the indicator running.
+  const nativeLoading=data.startupIndicator!==false&&data.startupIndicator!=='off'&&[...document.querySelectorAll('ytd-ghost-grid-renderer,ytd-continuation-item-renderer tp-yt-paper-spinner[active],ytd-continuation-item-renderer yt-loading-spinner')].some(el=>{
+    const r=el.getBoundingClientRect();
+    return r.width>0&&r.height>0&&r.top<innerHeight+100&&r.bottom>0&&getComputedStyle(el).visibility!=='hidden'&&!el.closest('[hidden]');
+  });
+  ftStartup.loading(waiting||nativeLoading);
+  if(batch.size)startupHistory(batch,epoch);
+}
 function scan(reuse=false){
   if(!ready||document.hidden){pending=false;return}
   const started=performance.now();const anchors=capturePosition();
-  applyFilters(reuse);
+  try{applyFilters(reuse);startupAfterScan()}catch(error){if(ftStartup.active)ftStartup.release();throw error}
   restorePosition(anchors);diagnose(performance.now()-started);
 }
 
@@ -494,13 +544,13 @@ function schedule(all=true){
   feedSortEpoch++;if(all)full=true;
   if(!pending&&!document.hidden)pending=setTimeout(()=>scan(true),100);
 }
-function invalidate(){
-  feedSortEpoch++;epoch++;viewport.disconnect();watched=new WeakMap();checked=new WeakMap();
+function invalidate(keepHistory=false){
+  feedSortEpoch++;epoch++;viewport.disconnect();if(!keepHistory){watched=new WeakMap();checked=new WeakMap()}
   cache=new WeakMap();dirty.clear();full=true;
 }
 function refresh(){invalidate();if(!document.hidden){if(isPaused())stopFeedObserver();else observePage()}schedule()}
 chrome.runtime.onMessage.addListener((msg,from,reply)=>{
-  if(msg==='ft-tab-pause'){tabPaused=!tabPaused;refresh();reply(tabPaused);return}
+  if(msg==='ft-tab-pause'){tabPaused=!tabPaused;if(tabPaused)ftStartup.release();refresh();reply(tabPaused);return}
   if(msg==='ft-peek'){if(!isPaused()&&data.reveal!==false){revealBtn.click();reply(true)}else reply(false);return}
   if(msg==='stats')reply({diagnostics:diagnosticReport(),tabPaused,total,counts:peeking?Object.fromEntries([...document.querySelectorAll('[data-ft-shown]')].reduce((m,n)=>m.set(n.dataset.ftShown,(m.get(n.dataset.ftShown)||0)+1),new Map())):counts,peeking,dark:document.documentElement.hasAttribute("dark"),page:pageOf(location.pathname)});
 });
@@ -528,17 +578,19 @@ chrome.storage.onChanged.addListener((changes,area)=>{
     if(c.newValue===undefined)delete data[key];else data[key]=c.newValue;
   }
   if(['btnMark','btnHide','btnBan','btnKeep','btnWhy','tools','persistTools','moreActions'].some(k=>k in changes)){closeTools();document.querySelectorAll('.ft-actions').forEach(n=>n.remove())}
-  if(changes.channelRules||changes.filterPauses||Object.keys(changes).some(k=>k.startsWith('later:')))scheduleExpiry();if(changed&&!document.hidden)refresh();
+  if(changes.startupIndicator||changes.language)ftStartup.indicator(data.startupIndicator,data.language||'auto');
+  if((changes.antiFlicker&&data.antiFlicker===false)||isPaused())ftStartup.release();
+  if(changes.channelRules||changes.filterPauses||Object.keys(changes).some(k=>k.startsWith('later:')))scheduleExpiry();if(changed)refresh();
 });
-preferences(false).then(async d=>{data=d;scheduleExpiry();await ftLanguage(d.language);init_pages();init_sortModes();ready=true;queueChrome();if(!document.hidden)refresh()});
+preferences(false).then(async d=>{data=d;if(d.antiFlicker===false||isPaused())ftStartup.release();scheduleExpiry();await ftLanguage(d.language);init_pages();init_sortModes();ready=true;queueChrome();if(!document.hidden){invalidate();if(isPaused())stopFeedObserver();else observePage();clearTimeout(pending);pending=false;scan(true)}}).catch(error=>{if(ftStartup.active)ftStartup.release();console.error("FreshTube initialization failed",error)});
 document.addEventListener('yt-navigate-finish',()=>{if(!document.hidden)observePage();refresh()});
 window.addEventListener('pageshow',refresh);
 document.addEventListener('load',e=>{
   if(!data.vertical&&!data.base?.vertical&&!data[pageOf(location.pathname)]?.vertical)return;
   if(e.target?.matches?.('img')){const card=e.target.closest(cards);if(card){cache.delete(card);dirty.add(card);schedule(false)}}
 },true);
+let hiddenFeedDirty=false,visibilityPending=false,hiddenUrl='',pausedAtHide=false;
 const observer=new MutationObserver(records=>{
-  if(document.hidden)return;
   let structural=false;
   let update=false;
   for(const r of records){
@@ -569,19 +621,47 @@ const observer=new MutationObserver(records=>{
       }
     }else if(r.attributeName==='video-id'||r.attributeName==='dark'||r.attributeName==='hidden'){structural=true;update=true;}
   }
-  if(update)schedule(structural);
+  if(update){
+    if(document.hidden){hiddenFeedDirty=true;stopFeedObserver()}
+    else schedule(structural);
+  }
 });
 let feedObserved=null;
 function stopFeedObserver(){observer.disconnect();feedObserved=null}
 function observePage(){if(isPaused()){stopFeedObserver();return}const scope=document.querySelector('ytd-page-manager,#page-manager')||document.documentElement;if(scope===feedObserved)return;stopFeedObserver();feedObserved=scope;observer.observe(scope,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','href','aria-label','overlay-style','badge-style','badge-style-type','video-id','dark','hidden','class']});
 }
+// Preserve the processed feed when the user simply switches tabs. Keep the
+// mutation observer until the first relevant background change, then suspend
+// it; real DOM/settings changes still trigger a refresh on return.
+function refillAfterScroll(){if(!document.hidden&&!isPaused())fill()}
 function visibility(){
-  stopFeedObserver();clearTimeout(pending);pending=false;
-  clearTimeout(resumeTimer);invalidate();
   if(document.hidden){
+    hiddenUrl=location.href;pausedAtHide=isPaused();visibilityPending=!!pending;
+    clearTimeout(pending);pending=false;
+    // Cancel in-flight reads, but preserve confirmed per-card history and cache.
+    epoch++;viewport.disconnect();
     closeTools();stopFill();impressionObserver.disconnect();
-  }else{
-    observePage();if(ready)scan(true);
+    window.removeEventListener('scroll',refillAfterScroll);
+    return;
+  }
+  if(hiddenUrl&&hiddenUrl!==location.href)invalidate();
+  else if(hiddenFeedDirty)invalidate(true);
+  hiddenFeedDirty=false;hiddenUrl='';
+  observePage();
+  if(!ready)return;
+  if(full||dirty.size||visibilityPending||pausedAtHide!==isPaused()){
+    visibilityPending=false;scan(true);return;
+  }
+  // Resume only lazy observers; no sorting, layout writes or automatic fill.
+  if(!isPaused()){
+    const o=effectiveOptions(data,pageOf(location.pathname));
+    for(const el of document.querySelectorAll(cards)){
+      const entry=cache.get(el);
+      if(entry&&!entry.reason&&!el.closest('[data-ft-hide],[hidden]')){
+        track(el,entry.item,o);trackExposure(el,entry.item,o);
+      }
+    }
+    window.addEventListener('scroll',refillAfterScroll,{passive:true,once:true});
   }
 }
 document.addEventListener('visibilitychange',visibility);

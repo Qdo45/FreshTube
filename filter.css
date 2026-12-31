@@ -55,6 +55,13 @@ html body [data-ft-sort],html[data-ft-compact] #contents[data-ft-layout] [data-f
 
 #ft-tools button[data-keep][aria-pressed=true] svg{fill:currentColor}
 html body [data-ft-unified="grid"]{--ft-native-cols:var(--ytd-rich-grid-items-per-row);display:flex!important;flex-flow:row wrap!important;justify-content:flex-start!important}
+/* Keep YouTube's real continuation sentinel measurable, but out of the remaining video columns.
+   Its nested ghost grid needs the full feed width; otherwise Flexbox shrinks every skeleton. */
+html body [data-ft-unified="grid"] > ytd-continuation-item-renderer,
+html[data-ft-compact] body #contents[data-ft-layout] > ytd-continuation-item-renderer{
+  flex:0 0 100%!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  box-sizing:border-box!important;margin-inline:0!important;order:2147483647!important;
+}
 html body [data-ft-unified="path"]{display:contents!important}
 html body [data-ft-unified="path"] > :not([data-ft-unified]),html body [data-ft-unified="omit"]{display:none!important}
 html body [data-ft-unified="grid"] [data-ft-unified="video"]{

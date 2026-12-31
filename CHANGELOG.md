@@ -1,3 +1,16 @@
+# 4.3.3 stable
+
+- Preserve verified watch history, card cache and sort order across ordinary tab switches; refresh only when actual background mutations or settings changes require it.
+
+- Optional initial-load indicator with off, thin bar, and opaque loading-screen modes; the screen leaves the masthead accessible, and all modes respect reduced-motion preferences.
+
+- Batch-check startup watch history independently of visibility, and collapse pending cards in the compact/unified feed to prevent temporary empty cells.
+
+- Keep native continuation skeletons on a full-width row so the unified feed does not temporarily shrink them into the remaining video columns.
+
+- Prevent initial unfiltered card flicker with a bounded document-start gate; release each processed card without hiding the player, menus or page.
+- Add an optional anti-flicker setting (enabled by default) and a three-second idle fail-open timeout with a 12-second absolute startup cap, including delayed initial batches.
+
 # 4.3.2 stable
 
 - Recognize current YouTube live and premiere thumbnail badges, including modern camel-case markup and Russian viewer counts.

@@ -1,4 +1,4 @@
-const globals={resourceMode:'full',filterAction:'hide',adaptiveGrid:false,profileSchedule:'',blurStrength:16,keyboardShortcuts:false,filterPresets:"",interfaceMode:"advanced",hideHomeNumbers:false,hideHomeFilters:false,hideHomeShortcuts:false,hideHomePause:false,hideHomeReasons:false,autoHideEmpty:false,hideStatsWhenOff:true,settingPins:"",hideContinue:false,hideSaved:false,blurPreview:false,comments:false,side:false,end:false,hints:false,premium:false,recommended:false,previews:false,moreActions:false,autoRemove:false,historyDays:0,historyCap:0,homeCols:0,subsCols:0,"cols": 0, "space": 0, "rounding": 0, "fontSize": 0, "titleLines": 0, "hideAvatar": false, "hideViews": false, "hideDate": false, "blurTitle": false, "blurChannel": false, "toolSize": 0, "alpha": 0, "delayIn": 0, "delayOut": 0, "rightClick": false, "persistTools": false, "retention": 0, "resume": false, "detailsStats": false,foldYou:true,foldSubs:true,unifiedSubs:true,priorityLive:true,priorityUpcoming:true,priorityPremiere:true,collectStats:true,sortMode:'native',sort_home:'',sort_search:'',sort_subs:'',sort_watch:'',theme:'auto',badge:true,reveal:true,btnMark:true,btnHide:true,btnBan:true,btnKeep:true,btnWhy:true,position:'tl',accent:'red',tools:true,compact:true,fill:true};
+const globals={antiFlicker:true,startupIndicator:'bar',resourceMode:'full',filterAction:'hide',adaptiveGrid:false,profileSchedule:'',blurStrength:16,keyboardShortcuts:false,filterPresets:"",interfaceMode:"advanced",hideHomeNumbers:false,hideHomeFilters:false,hideHomeShortcuts:false,hideHomePause:false,hideHomeReasons:false,autoHideEmpty:false,hideStatsWhenOff:true,settingPins:"",hideContinue:false,hideSaved:false,blurPreview:false,comments:false,side:false,end:false,hints:false,premium:false,recommended:false,previews:false,moreActions:false,autoRemove:false,historyDays:0,historyCap:0,homeCols:0,subsCols:0,"cols": 0, "space": 0, "rounding": 0, "fontSize": 0, "titleLines": 0, "hideAvatar": false, "hideViews": false, "hideDate": false, "blurTitle": false, "blurChannel": false, "toolSize": 0, "alpha": 0, "delayIn": 0, "delayOut": 0, "rightClick": false, "persistTools": false, "retention": 0, "resume": false, "detailsStats": false,foldYou:true,foldSubs:true,unifiedSubs:true,priorityLive:true,priorityUpcoming:true,priorityPremiere:true,collectStats:true,sortMode:'native',sort_home:'',sort_search:'',sort_subs:'',sort_watch:'',theme:'auto',badge:true,reveal:true,btnMark:true,btnHide:true,btnBan:true,btnKeep:true,btnWhy:true,position:'tl',accent:'red',tools:true,compact:true,fill:true};
 let lastDark;
 function showStats(r){
   if(typeof r.dark==='boolean')lastDark=r.dark;
@@ -19,7 +19,7 @@ function renderExtras(){
   syncHome();syncInterface();drawGridPreview();renderPins();renderPresets();
   for(const [k,v] of Object.entries(globals)){
     const el=get(k);if(!el)continue;
-    if(el.type==='checkbox')el.checked=data[k]??v;else el.value=data[k]??v;
+    if(k==='startupIndicator')el.value=data[k]===false||data[k]==='off'?'off':data[k]==='overlay'?'overlay':'bar';else if(el.type==='checkbox')el.checked=data[k]??v;else el.value=data[k]??v;
   }
   for(const [id,prefix] of [['unhide','hide:'],['unmark','mark:'],['unkeep','keep:']]){
     const count=Object.keys(data).filter(k=>k.startsWith(prefix)).length;
@@ -74,6 +74,7 @@ function validateBackup(obj){
       if(!Number.isInteger(v)||v<0||v>100)throw Error(ftText('Некорректный процент'));
     }else if(/^(mark|hide|keep):[\w-]{11}$/.test(k)){
       if(v!==true)throw Error(ftText('Некорректная отметка'));
+    }else if(k==='startupIndicator'){if(![true,false,'off','bar','overlay'].includes(v))throw Error(k);result[k]=v===false||v==='off'?'off':v==='overlay'?'overlay':'bar';continue;
     }else if(!valid(k,v,known))throw Error(ftText('Неизвестный параметр'));
     result[k]=v;
   }

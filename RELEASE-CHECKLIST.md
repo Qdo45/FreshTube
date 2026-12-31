@@ -1,5 +1,9 @@
-# FreshTube 4.3.2 stable
-- 139 offline Chromium feed assertions, including real observed modern live badge markup, Russian viewer counts, upcoming streams, upcoming premieres and completed broadcasts.
-- Popup regression tests and Node localization, settings, history, worker and synchronization tests passed.
-- Real Opera verification is separate; future events require matching live YouTube availability.
-- Preserve existing settings and explicit filter rules.
+# FreshTube 4.3.3 stable
+
+- Passed 150 offline Chromium feed assertions, including startup flicker, unified-grid sorting and layout.
+- Passed delayed history and native skeleton tests, popup regression tests, all indicator modes, legacy boolean migration, and startup timeout/navigation/disable cleanup checks.
+- Passed Node localization, settings, history, worker and synchronization tests. All 20 dictionaries include the new settings.
+- Passed tab-switch preservation, background changes and screen cleanup regression tests; user confirmed the tab-switch fix in Opera.
+- ZIP contains 55 runtime files and passes archive integrity validation.
+- Existing preferences and explicit filter rules are preserved.
+- Live YouTube rendering of the final overlay is not independently verified; extended cross-browser and long-session testing remain follow-up work.

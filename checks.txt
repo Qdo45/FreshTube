@@ -1,5 +1,14 @@
 const el=document.querySelector('ytd-rich-item-renderer'),item=info(el),errors=[];let tests=0;
 function ok(v,n){tests++;if(!v)errors.push(n)}
+ok(window.gateInitiallyHidden,'startup gate hides raw card before filter scripts');
+ok(el.hasAttribute('data-ft-startup-ready')&&getComputedStyle(el).opacity==='1','processed card visible after startup scan');
+const startupNew=el.cloneNode(true);startupNew.removeAttribute('data-ft-startup-ready');document.body.append(startupNew);
+ok(getComputedStyle(startupNew).opacity==='0','new unprocessed card gated');
+invalidate();scan(true);ok(startupNew.hasAttribute('data-ft-startup-ready'),'new card processed and released');
+startupNew.remove();
+ftStartup.release();ok(!document.documentElement.hasAttribute('data-ft-startup')&&getComputedStyle(el).opacity==='1','fail-open release restores visibility');
+invalidate();scan(true);
+
 for(const hideViews of [true,false])for(const hideDate of [true,false]){
  Object.assign(data,{hideViews,hideDate});invalidate();scan(true);
  for(const [id,h] of Object.entries({author:false,views:hideViews,age:hideDate}))ok((getComputedStyle(document.getElementById(id)).display==='none')===h,id+hideViews+hideDate);
@@ -149,5 +158,22 @@ data.priorityLive=data.priorityUpcoming=data.priorityPremiere=true;data.unifiedS
 ok(orderOf(currentLive)<orderOf(nextStream)&&orderOf(currentPremiere)<orderOf(nextPremiere)&&orderOf(nextStream)<orderOf(recent)&&orderOf(nextPremiere)<orderOf(recent),'real modern event markup ordered first');
 nextStream.querySelector('badge-shape').classList.replace('ytBadgeShapeThumbnailUpcoming','ytBadgeShapeThumbnailLive');invalidate();sortFeed();
 ok(eventKindForSort(nextStream)==='live'&&orderOf(nextStream)<orderOf(nextPremiere),'new badge class after scheduled stream starts');
+
+// The native continuation/ghost grid must never share the remaining part of a video row.
+priorityHost.style.width='600px';priorityHost.style.setProperty('--ytd-rich-grid-items-per-row','5');
+const continuation=document.createElement('ytd-continuation-item-renderer');
+continuation.style.cssText='display:flex;flex:0 1 60%;width:60%;height:100px';
+continuation.innerHTML='<div class="ytdGhostGridRendererRichThumbnail" style="width:20%;height:80px"></div>';
+priorityHost.append(continuation);invalidate();sortFeed();
+let gridRect=priorityHost.getBoundingClientRect(),loaderRect=continuation.getBoundingClientRect();
+ok(Math.abs(gridRect.width-loaderRect.width)<1,'continuation full feed width');
+ok(Math.abs(gridRect.left-loaderRect.left)<1,'continuation starts on its own row');
+ok(orderOf(continuation)>orderOf(recent)&&loaderRect.top>=recent.getBoundingClientRect().bottom,'continuation after sorted videos');
+ok(continuation.getClientRects().length>0&&loaderRect.height>0,'continuation remains measurable for infinite loading');
+const ghostWidth=continuation.firstElementChild.getBoundingClientRect().width;
+priorityCard(17,'11 minutes ago');invalidate();sortFeed();
+ok(Math.abs(continuation.firstElementChild.getBoundingClientRect().width-ghostWidth)<1,'ghost width stable when final video count changes');
+data.unifiedSubs=false;invalidate();sortFeed();
+ok(continuation.getBoundingClientRect().width<gridRect.width,'native layout restored when unified feed off');
 pageOf=oldPageOf;priorityGrid.remove();invalidate();
 document.title=tests+' tests '+(errors.join(',')||'PASS');

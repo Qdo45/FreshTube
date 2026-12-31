@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FreshTube",
-  "version": "4.3.2",
+  "version": "4.3.3",
   "optional_host_permissions": [
     "https://api.github.com/*"
   ],
@@ -23,6 +23,18 @@
       "matches": [
         "https://www.youtube.com/*"
       ],
+      "run_at": "document_start",
+      "css": [
+        "startup.css"
+      ],
+      "js": [
+        "startup.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
       "js": [
         "locale-content.js",
         "shared.js",
@@ -37,7 +49,8 @@
       ],
       "css": [
         "filter.css"
-      ]
+      ],
+      "run_at": "document_end"
     }
   ],
   "background": {
