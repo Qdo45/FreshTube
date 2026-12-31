@@ -25,6 +25,7 @@ function renderExtras(){
     const count=Object.keys(data).filter(k=>k.startsWith(prefix)).length;
     get(id).textContent=ftText('Сбросить (')+count+')';get(id).disabled=!count;
   }
+  get('collectStatsQuick').checked=data.collectStats!==false;
   const left=(data.pauseUntil-Date.now())/60000;
   get('pause').value=left>15?'60':left>5?'15':left>0?'5':'0';
   showStats({});
@@ -112,6 +113,7 @@ async function restore(obj){
   render();setTimeout(stats,300);
 }
 function initExtras(){
+  get('collectStatsQuick').oninput=e=>{save('collectStats',e.target.checked);renderExtras()};
   for(const key of Object.keys(globals).filter(k=>k.startsWith('sort'))){
     if(key!=='sortMode')get(key).add(new Option(key==='sort_subs'?ftText('Автоматически'):ftText('Общая сортировка'),''));
     for(const [value,title] of Object.entries(sortModes))get(key).add(new Option(title,value));

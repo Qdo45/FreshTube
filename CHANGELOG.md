@@ -1,3 +1,7 @@
+# 4.3.4 stable
+
+- Keep the statistics collection toggle accessible under Settings > Performance even when the statistics tab is hidden. Synchronize both toggles and hide inaccessible search results.
+
 # 4.3.3 stable
 
 - Preserve verified watch history, card cache and sort order across ordinary tab switches; refresh only when actual background mutations or settings changes require it.

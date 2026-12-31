@@ -33,7 +33,7 @@ function initFinder(){
   for(const tab of [5,1,4,0]){
     const scopeEl=sections[tab];
     for(const el of scopeEl.querySelectorAll('input[id],select[id],textarea[id],button[id]')){
-      if(['file','enlarge','custom','quickSeen','quickShorts','quickLive'].includes(el.id))continue;
+      if(['file','enlarge','custom','quickSeen','quickShorts','quickLive','collectStatsQuick'].includes(el.id))continue;
       const label=el.labels?.[0]||el.closest('label');
       const group=el.closest('details');
       const title=label?.firstChild?.textContent?.trim()||el.textContent.trim();
@@ -65,7 +65,7 @@ function initFinder(){
     const query=clean(search.value);
     hits.replaceChildren();hits.hidden=!query;
     if(!query)return;
-    const found=index.filter(v=>query.split(' ').every(w=>v.words.includes(w))).sort((a,b)=>Number(clean(b.title).includes(query))-Number(clean(a.title).includes(query)));
+    const found=index.filter(v=>(v.tab!==4||!statsTabHidden())&&query.split(' ').every(w=>v.words.includes(w))).sort((a,b)=>Number(clean(b.title).includes(query))-Number(clean(a.title).includes(query)));
     if(!found.length)hits.append(cell('p',ftText('Ничего не найдено')));
     for(const item of found){
       const b=cell('button',item.title);

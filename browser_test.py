@@ -8,7 +8,7 @@ window.onerror=(msg,url,line)=>document.title='ERROR '+msg+' '+line;
 window.onunhandledrejection=e=>document.title='ERROR '+e.reason;
 window.storageListeners=[];
 const mock={language:'en',theme:'dark',base:{enabled:true,live:true,duplicates:true}};
-window.chrome={storage:{local:{get:async keys=>structuredClone(keys===null||keys===undefined?mock:Object.fromEntries([].concat(keys).filter(k=>k in mock).map(k=>[k,mock[k]]))),getKeys:async()=>Object.keys(mock),set:async p=>Object.assign(mock,structuredClone(p)),remove:async keys=>{for(const k of [].concat(keys))delete mock[k]},getBytesInUse:async()=>3000},onChanged:{addListener(fn){storageListeners.push(fn)}}},i18n:{getUILanguage:()=>'en'},runtime:{getManifest:()=>({version:'4.3.3',version_name:'4.3.3'}),onMessage:{addListener(){}},sendMessage:async()=>true},tabs:{query:async()=>[{id:1}],sendMessage:async()=>({total:18,page:'home',counts:{'Просмотренные':12,Shorts:6},dark:true})}};
+window.chrome={storage:{local:{get:async keys=>structuredClone(keys===null||keys===undefined?mock:Object.fromEntries([].concat(keys).filter(k=>k in mock).map(k=>[k,mock[k]]))),getKeys:async()=>Object.keys(mock),set:async p=>Object.assign(mock,structuredClone(p)),remove:async keys=>{for(const k of [].concat(keys))delete mock[k]},getBytesInUse:async()=>3000},onChanged:{addListener(fn){storageListeners.push(fn)}}},i18n:{getUILanguage:()=>'en'},runtime:{getManifest:()=>({version:'4.3.4',version_name:'4.3.4'}),onMessage:{addListener(){}},sendMessage:async()=>true},tabs:{query:async()=>[{id:1}],sendMessage:async()=>({total:18,page:'home',counts:{'Просмотренные':12,Shorts:6},dark:true})}};
 window.confirm=()=>true;
 </script>"""
 def run(name,html,budget=1000):
@@ -107,7 +107,10 @@ popup_test="""
  check(effectiveOptions(data,'base').minViews===0&&optionsFor(data,'base').minViews===4000,'temporary pause');
  await get('pauseRows').querySelector('button').onclick();check(effectiveOptions(data,'base').minViews===4000,'resume');
  get('hideHomeNumbers').click();check(get('homeNumbers').hidden,'home customization');
- get('collectStats').click();check(document.querySelector('[data-tab="4"]').hidden,'statistics disabled');
+ get('collectStatsQuick').click();check(document.querySelector('[data-tab="4"]').hidden&&mock.collectStats===false&&!get('collectStats').checked,'statistics disabled');
+ check(get('collectStats').closest('details').contains(get('resourceMode')),'statistics switch accessible in Performance');
+ get('collectStats').click();check(!document.querySelector('[data-tab="4"]').hidden&&mock.collectStats===true&&get('collectStatsQuick').checked,'statistics re-enabled from settings');
+ get('collectStats').click();check(document.querySelector('[data-tab="4"]').hidden&&!get('collectStatsQuick').checked,'settings toggle synced');
  await get('reset').onclick();check(!!mock.resetSnapshot,'reset snapshot');
  await get('restoreReset').onclick();check(data.cols===6,'reset recovered');
  const migrated=normalizeStats({'ftDay:0':Array.from({length:26},(_,i)=>i),ftTotals:{all:Array(18).fill(1),days:{}}});
