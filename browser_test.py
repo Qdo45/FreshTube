@@ -8,7 +8,7 @@ window.onerror=(msg,url,line)=>document.title='ERROR '+msg+' '+line;
 window.onunhandledrejection=e=>document.title='ERROR '+e.reason;
 window.storageListeners=[];
 const mock={language:'en',theme:'dark',base:{enabled:true,live:true,duplicates:true}};
-window.chrome={storage:{local:{get:async keys=>structuredClone(keys===null||keys===undefined?mock:Object.fromEntries([].concat(keys).filter(k=>k in mock).map(k=>[k,mock[k]]))),getKeys:async()=>Object.keys(mock),set:async p=>Object.assign(mock,structuredClone(p)),remove:async keys=>{for(const k of [].concat(keys))delete mock[k]},getBytesInUse:async()=>3000},onChanged:{addListener(fn){storageListeners.push(fn)}}},i18n:{getUILanguage:()=>'en'},runtime:{getManifest:()=>({version:'4.3.0',version_name:'4.3.0'}),onMessage:{addListener(){}},sendMessage:async()=>true},tabs:{query:async()=>[{id:1}],sendMessage:async()=>({total:18,page:'home',counts:{'Просмотренные':12,Shorts:6},dark:true})}};
+window.chrome={storage:{local:{get:async keys=>structuredClone(keys===null||keys===undefined?mock:Object.fromEntries([].concat(keys).filter(k=>k in mock).map(k=>[k,mock[k]]))),getKeys:async()=>Object.keys(mock),set:async p=>Object.assign(mock,structuredClone(p)),remove:async keys=>{for(const k of [].concat(keys))delete mock[k]},getBytesInUse:async()=>3000},onChanged:{addListener(fn){storageListeners.push(fn)}}},i18n:{getUILanguage:()=>'en'},runtime:{getManifest:()=>({version:'4.3.1',version_name:'4.3.1'}),onMessage:{addListener(){}},sendMessage:async()=>true},tabs:{query:async()=>[{id:1}],sendMessage:async()=>({total:18,page:'home',counts:{'Просмотренные':12,Shorts:6},dark:true})}};
 window.confirm=()=>true;
 </script>"""
 def run(name,html):
@@ -25,6 +25,7 @@ run('Feed',feed+'<script>setTimeout(()=>{if(document.title.startsWith("ERROR"))r
 popup_test="""
  const check=(v,name)=>{if(!v)throw Error(name)};
  check(get('keyboardShortcuts').checked===false,'shortcuts off by default');
+ for(const k of ['priorityLive','priorityUpcoming','priorityPremiere']){check(get(k).checked===true,k+' default');get(k).click();check(mock[k]===false,k+' saved');}
  check(get('btnWhy').checked===true,'why button on by default');get('btnWhy').click();check(mock.btnWhy===false,'why button toggle saved');
  get('presetName').value='Six';data.cols=6;data.base.minViews=4000;
  await get('savePreset').onclick();check(JSON.parse(mock.filterPresets)[0].settings.cols===6,'saved');

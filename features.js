@@ -2,7 +2,7 @@ const diagnostics={hits:0,misses:0,scans:0,sum:0,last:0,errors:0};
 function diagnose(ms){diagnostics.last=ms;diagnostics.sum+=ms;diagnostics.scans++}
 function diagnosticReport(){
   const {hits,misses,scans,sum,last,errors}=diagnostics;
-  return ['FreshTube 4.3.0',pageOf(location.pathname),'Cards: '+document.querySelectorAll(cards).length,'Filtered: '+total,'Mode: '+(data.resourceMode||'full'),'Filter action: '+(data.filterAction||'hide'),'Tab paused: '+tabPaused,'Scans: '+scans,'Last / mean (ms): '+last.toFixed(1)+' / '+(sum/Math.max(1,scans)).toFixed(1),'Cache hit rate: '+Math.round(100*hits/Math.max(1,hits+misses))+'%','Storage errors: '+errors].join('\n');
+  return ['FreshTube '+chrome.runtime.getManifest().version,pageOf(location.pathname),'Cards: '+document.querySelectorAll(cards).length,'Filtered: '+total,'Mode: '+(data.resourceMode||'full'),'Filter action: '+(data.filterAction||'hide'),'Tab paused: '+tabPaused,'Scans: '+scans,'Last / mean (ms): '+last.toFixed(1)+' / '+(sum/Math.max(1,scans)).toFixed(1),'Cache hit rate: '+Math.round(100*hits/Math.max(1,hits+misses))+'%','Storage errors: '+errors].join('\n');
 }
 let gridResize=null,gridTarget=null;
 function adaptiveColumns(active){
